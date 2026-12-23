@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Website
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+
+# Large files: share these on Drive, not GitHub
+*.pt
+public/videos/*.mp4

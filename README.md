@@ -53,6 +53,19 @@ There are two dashboards: one for the public to report, and one for rescue teams
 - Only the assigned team sees a survivor's exact location.
 - No area is ever marked "safe", because the AI can miss people.
 
+## Run it on your computer
+
+You need [Node.js](https://nodejs.org) 22 or newer.
+
+```
+npm install
+npm run dev
+```
+
+Then open http://localhost:5173/dashboard for rescue teams, or http://localhost:5173/report for the public app.
+
+All reports in the app are made-up demo data.
+
 ## Team
 
 **Aura(t)**, HackX 2026
