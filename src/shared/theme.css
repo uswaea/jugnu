@@ -1,0 +1,25 @@
+:root {
+  --plum: #260a31;
+  --plum-deep: #12031a;
+  --plum-soft: #40123c;
+  --gold: #f2a900;
+  --orange: #cc6f00;
+  --cream: #f9e6a8;
+  --brown: #4d2a00;
+  --ink: #26142e;
+  --ink-soft: #655570;
+  --line: #e2dae6;
+  --page: #f6f3f7;
+  --card: #ffffff;
+  font-family: 'Inter Variable', system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--page);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2, h3, p { margin: 0; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
