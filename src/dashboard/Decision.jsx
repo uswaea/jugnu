@@ -11,8 +11,8 @@ export default function Decision({ report: r, onUpdate }) {
   if (r.status === 'done')
     return (
       <section className="decision">
-        <h3>Mission finished</h3>
-        <p>Action taken: {CHOICES[r.decision] || 'none recorded'}.</p>
+        <p className="label">Mission finished</p>
+        <h3>{CHOICES[r.decision] || 'No action recorded'}</h3>
       </section>
     )
 
@@ -26,7 +26,8 @@ export default function Decision({ report: r, onUpdate }) {
     }
     return (
       <section className="decision">
-        <h3>Approved: {CHOICES[r.decision]}</h3>
+        <p className="label">Approved</p>
+        <h3>{CHOICES[r.decision]}</h3>
         {droneSent && (
           <form className="seen" onSubmit={saveCount}>
             <label htmlFor="seen">{r.people_seen == null ? 'People seen in the drone video' : 'New total seen after this search'}</label>
@@ -58,7 +59,8 @@ export default function Decision({ report: r, onUpdate }) {
   const choice = picked || suggested
   return (
     <section className="decision">
-      <h3>{choice === suggested ? 'Suggested' : 'Your choice'}: {CHOICES[choice]}</h3>
+      <p className="label">{choice === suggested ? 'Suggested' : 'Your choice'}</p>
+      <h3>{CHOICES[choice]}</h3>
       <p>{choice === suggested ? reason : `Jugnu suggested: ${CHOICES[suggested]}.`}</p>
       {changing && (
         <fieldset>
