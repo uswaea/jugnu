@@ -7,12 +7,14 @@ import './shared/theme.css'
 import { ReportsProvider } from './shared/ReportsContext'
 import Dashboard from './dashboard/Dashboard'
 import PublicApp from './public/PublicApp'
+import Login from './public/Login'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ReportsProvider>
       <BrowserRouter>
         <Routes>
+          <Route path="/" element={<Login />} />
           <Route path="/report" element={<PublicApp />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
