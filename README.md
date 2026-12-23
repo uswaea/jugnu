@@ -53,16 +53,6 @@ There are two dashboards: one for the public to report, and one for rescue teams
 - Only the assigned team sees a survivor's exact location.
 - No area is ever marked "safe", because the AI can miss people.
 
-## Planned tech stack
-
-| Part | Tools |
-| --- | --- |
-| Website | React, Leaflet |
-| Backend | Django REST Framework, SQLite |
-| People detection | YOLO, OpenCV, ByteTrack |
-| AI agent | LangGraph, Gemini API |
-| Urdu voice | gTTS |
-
 ## Team
 
 **Aura(t)**, HackX 2026
