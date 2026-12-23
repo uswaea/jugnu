@@ -1,2 +1,68 @@
-# jugnu
-Jugnu - a rescue app by Team Aura(t), HACKX 2026
+![Jugnu: the rescue app that finds who the search missed](jugnu-banner.png)
+
+# Jugnu
+
+**The rescue app that finds who the search missed.**
+
+Jugnu uses AI and drone video to find missing people in disasters. It counts the people a drone can see, compares that with the number reported missing, and shows how many are still unaccounted for.
+
+Built by **Team Aura(t)** for HackX 2026.
+
+> **Status:** in development during the hackathon. The drone feed is simulated with recorded video, so no drone hardware is needed.
+
+## The problem
+
+Rescuers cannot help people they do not know are missing.
+
+- **Unclear reports:** rescuers need a place and a number they can act on.
+- **Limited sight:** drones miss people indoors, under trees or in deep shadow.
+- **Failed networks:** the August 2025 floods damaged [over 200 telecom sites](https://www.brecorder.com/news/amp/40378735) in Swat, Buner and Shangla.
+
+In a World Bank survey of those three districts, 530 households said they needed rescue. Of these, [95.5% said rescue services never reached them](https://www.worldbank.org/en/news/feature/2026/09/03/preparing-better-for-monsoons-lessons-from-the-2025-flash-floods-in-pakistan).
+
+## Our solution
+
+Jugnu compares how many people were **reported** missing with how many were **seen**. If 6 are reported and 4 are seen, 2 are unaccounted for.
+
+1. **Flag:** anyone reports a place, people and danger, or presses SOS.
+2. **Decide:** Jugnu suggests a rescue team, a drone search, or both.
+3. **Search:** AI counts people in normal and thermal drone video.
+4. **Compare:** the app shows how many people are unaccounted for.
+5. **Act:** a human approves, and the nearest suitable team is alerted in Urdu.
+
+## Who it is for
+
+- Families and witnesses who need to report missing people
+- Tourists, trekkers and skiers in northern areas with weak signals
+- Rescue agencies, NGOs and their sub-teams
+
+There are two dashboards: one for the public to report, and one for rescue teams to respond.
+
+## How it uses AI
+
+| Where | What it does |
+| --- | --- |
+| Seeing people | A model already trained on drone images finds and counts people. A thermal view helps at night. |
+| Understanding reports | A language model turns an Urdu voice or text report into a place, a number of people and a danger level. |
+| Planning the response | An AI agent suggests a team, a drone search or both, and plans again when things change. |
+
+## Responsible by design
+
+- A human approves every drone search and every dispatch.
+- People are pixelated before images are shared, and there is no face recognition.
+- Only the assigned team sees a survivor's exact location.
+- No area is ever marked "safe", because the AI can miss people.
+
+## Planned tech stack
+
+| Part | Tools |
+| --- | --- |
+| Website | React, Leaflet |
+| Backend | Django REST Framework, SQLite |
+| People detection | YOLO, OpenCV, ByteTrack |
+| AI agent | LangGraph, Gemini API |
+| Urdu voice | gTTS |
+
+## Team
+
+**Aura(t)**, HackX 2026
