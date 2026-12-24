@@ -1,0 +1,6 @@
+langgraph
+supabase
+google-genai
+python-dotenv
+pytest
+ultralytics

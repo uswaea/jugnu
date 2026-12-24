@@ -233,7 +233,8 @@ dist/
 *.pt
 public/videos/*.mp4
 
-# Drone model training
-.venv/
-
+# From Laiba's branch
 yolo11s.pt
+
+# Our own person detector is small enough to keep here
+!models/thermal/hit_yolo11s_person.pt
