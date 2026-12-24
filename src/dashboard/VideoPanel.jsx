@@ -1,19 +1,19 @@
 import { useState } from 'react'
 
-// Plays public/videos/R-001-normal.mp4 or R-001-thermal.mp4 for report R-001.
-export default function VideoPanel({ report: r, view }) {
-  const [missing, setMissing] = useState(false)
-  const file = `${r.id}-${view}.mp4`
+// Plays the video of the newest search that has one, from public/videos.
+export default function VideoPanel({ searches, view }) {
+  const [broken, setBroken] = useState(null)
+  const search = searches.filter((s) => s.view === view && s.video_path).at(-1)
+  const path = search?.video_path
 
   return (
     <section className="video" aria-label={`Drone video, ${view}`}>
-      {missing ? (
+      {!path || broken === path ? (
         <div className="no-video">
-          <p>No {view} video for this report yet</p>
-          <code>public/videos/{file}</code>
+          <p>{path ? `The ${view} video of part ${search.part_number} did not open` : `No ${view} video yet`}</p>
         </div>
       ) : (
-        <video src={`/videos/${file}`} controls muted autoPlay loop playsInline onError={() => setMissing(true)} />
+        <video key={path} src={`/videos/${path}`} controls muted autoPlay loop playsInline onError={() => setBroken(path)} />
       )}
       <small>Simulated with recorded video</small>
     </section>

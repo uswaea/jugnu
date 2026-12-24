@@ -1,13 +1,10 @@
 import Icon from './Icons'
-import { lightOf } from './JugnuMarker'
-import { unaccounted } from './decide'
+import { NOT_KNOWN, stillMissing } from './people'
 
-export default function TopBar({ reports, listOpen, onToggleList, onReset }) {
-  const active = reports.filter((r) => r.status !== 'done')
-  const missing = active.reduce((sum, r) => sum + (unaccounted(r) ?? 0), 0)
-  // Reports without a search are counted on their own, never added in as 0.
-  const unsearched = active.filter((r) => r.people_seen == null).length
-  const flying = active.filter((r) => lightOf(r) === 'flying').length
+export default function TopBar({ reports, listOpen, onToggleList }) {
+  const { people, unknown } = stillMissing(reports)
+  // Without a number, or before any report comes in, use words, never a 0.
+  const known = people > 0 || (reports.length > 0 && unknown === 0)
 
   return (
     <header className="top">
@@ -19,11 +16,12 @@ export default function TopBar({ reports, listOpen, onToggleList, onReset }) {
         <h1>Jugnu</h1>
       </div>
       <dl className="stats">
-        <div className="hot"><dt>People unaccounted for</dt><dd>{missing}</dd></div>
-        <div><dt>Reports not searched yet</dt><dd>{unsearched}</dd></div>
-        <div><dt>Drones approved</dt><dd>{flying}</dd></div>
+        <div>
+          <dt>People still missing</dt>
+          {known ? <dd>{people}</dd> : <dd className="words">{NOT_KNOWN}</dd>}
+          {people > 0 && unknown > 0 && <dd className="more">{unknown} {unknown === 1 ? 'report has' : 'reports have'} no number yet</dd>}
+        </div>
       </dl>
-      <button className="reset" title="Reset demo data" onClick={onReset}><Icon name="reset" size={18} /><span>Reset demo data</span></button>
     </header>
   )
 }
