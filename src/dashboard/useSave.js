@@ -1,21 +1,36 @@
 import { useState } from 'react'
 import { save } from '../shared/useJugnu'
 
-// Saves changes to one row, for a button: const { busy, problem, store } = useSave('reports', id)
+// For a button that saves something: const { busy, problem, run } = useAction()
 // Turn the button off while busy, so a double press does not save twice. Show problem if there is one.
-export default function useSave(table, id) {
+// run gives back what the work gives, or undefined if it failed.
+export function useAction() {
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
 
-  const store = async (changes) => {
+  const run = async (work) => {
     setBusy(true)
     setProblem('')
+    let result
     try {
-      await save(table, id, changes)
+      result = await work()
     } catch {
       setProblem('Not saved. Check the connection and try again.')
     }
     setBusy(false)
+    return result
   }
+  return { busy, problem, run }
+}
+
+// Saves changes to one row: const { busy, problem, store } = useSave('reports', id)
+// store takes the changes, or a function that makes them (such as an upload). It gives true if they were saved.
+export default function useSave(table, id) {
+  const { busy, problem, run } = useAction()
+  const store = (changes) =>
+    run(async () => {
+      await save(table, id, typeof changes === 'function' ? await changes() : changes)
+      return true
+    })
   return { busy, problem, store }
 }

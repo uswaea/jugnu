@@ -42,12 +42,16 @@ export default function Road({ parts, searches, keyOpen }) {
   }, [map, road])
 
   // Opening the sidebar changes the map's size, and Leaflet has to be told.
-  // If the whole road was on the screen, keep it there.
+  // If the whole road was on the screen, keep it there. A small change does not need a new zoom,
+  // which would load every map tile again.
   useEffect(() => {
     const watch = new ResizeObserver(() => {
       const whole = parts.length > 0 && map.getBounds().contains(roadBounds(parts))
+      const before = map.getSize()
       map.invalidateSize()
-      if (whole) fitRoad(map, parts, { animate: false })
+      const now = map.getSize()
+      const big = Math.abs(now.x - before.x) > 60 || Math.abs(now.y - before.y) > 60
+      if (whole && (big || !map.getBounds().contains(roadBounds(parts)))) fitRoad(map, parts, { animate: false })
     })
     watch.observe(map.getContainer())
     return () => watch.disconnect()

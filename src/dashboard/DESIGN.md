@@ -78,6 +78,16 @@ The font is Inter, which is already loaded.
 - Corners: 14px for cards, 10px for buttons and inputs, 7px for chips.
 - Check your page at phone width, about 390px.
 
+## Background and light
+
+Both apps have the same night scene: a drawn mountain map, a few fireflies, and a light that follows the mouse. The public pages use `src/public/Night.jsx`, the dashboard uses `Backdrop.jsx`.
+
+On the dashboard:
+
+- The light and the fireflies stay behind the map and the video. There, bright means "more likely here", and a glowing dot is a drone.
+- Words sit on a card or a plain box, never straight on bright map lines.
+- Nothing moves on its own except the fireflies, and they stop for people who turn motion off.
+
 ## Logo and icons
 
 - Logo: `/jugnu.svg`, 46px, next to "Jugnu" in bold.

@@ -8,11 +8,14 @@ import { pickSearch } from './pickSearch'
 const VIEWS = { map: 'Map', normal: 'Video', thermal: 'Thermal' }
 const when = (t) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
-// The large framed area: the road map, or the drone video of the newest search. The search to approve is below it.
+// The large framed area: the road map, or the drone video of the newest search. The search is below it, one step at a time.
 export default function Stage({ incident, parts, searches }) {
   const [view, setView] = useState('map')
-  // A search that waits for approval always comes first.
-  const search = pickSearch(searches, ['suggested', 'approved', 'done'])
+  // Finish the approved search first. A new suggestion waits, so it cannot replace a count that someone is typing.
+  const search = pickSearch(searches, ['approved', 'suggested', 'done'])
+  // A suggested search has no video, so then the last finished one can still be watched.
+  const filmed = search?.state === 'suggested' ? pickSearch(searches.filter((s) => s.view === view && s.video_path), ['done']) : search
+  const path = filmed?.view === view ? filmed.video_path : null
 
   return (
     <main className="stage">
@@ -33,9 +36,9 @@ export default function Stage({ incident, parts, searches }) {
         <section className="layer" aria-label="Map of the road" inert={view !== 'map'}>
           <MapPanel parts={parts} searches={searches} />
         </section>
-        {view !== 'map' && <VideoPanel key={view} searches={searches} view={view} />}
+        {view !== 'map' && <VideoPanel key={`${view} ${path}`} path={path} part={filmed?.part_number} view={view} />}
       </div>
-      {search && <SearchBar key={search.id} search={search} />}
+      {search && <SearchBar key={search.id} search={search} parts={parts.map((p) => p.number).sort()} onVideo={() => setView(search.view)} />}
     </main>
   )
 }

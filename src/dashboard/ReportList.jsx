@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Icon from './Icons'
-import { NOT_KNOWN, isMissing } from './people'
+import { NOT_KNOWN, isMerged, isMissing } from './people'
 import useSave from './useSave'
 
 const TABS = { missing: 'Missing', found: 'Found', safe: 'Safe' }
@@ -77,7 +77,7 @@ function Row({ report: r, active, onOpen, onMark }) {
         <dt>Last place</dt><dd dir="auto">{r.last_place || NOT_KNOWN}</dd>
         <dt>Last contact</dt><dd>{r.last_time ? when(r.last_time) : NOT_KNOWN}</dd>
       </dl>
-      {r.same_as && <p>Same people as another report. Counted once.</p>}
+      {r.same_as && <p>{isMerged(r) ? 'Same people as another report. Counted once.' : 'Maybe the same people as another report. Pressing Confirmed merges them.'}</p>}
       <div className="marks" role="group" aria-label={`Mark ${nameOf(r)} as`}>
         <button disabled={busy} aria-pressed={r.state === 'found'} onClick={() => mark('found')}>Found</button>
         <button disabled={busy} aria-pressed={r.state === 'safe'} onClick={() => mark('safe')}>Safe</button>

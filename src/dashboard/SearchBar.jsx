@@ -1,36 +1,131 @@
+import { useRef, useState } from 'react'
 import { Jugnu } from './JugnuMarker'
 import useSave from './useSave'
+import { addVideo, problemWith } from './videos'
 
-const LABELS = { suggested: 'Suggested search', approved: 'Search approved', done: 'Search finished' }
-const time = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+const STEPS = { suggested: Decide, approved: Count, done: Result }
 
-// null means nobody has checked the count yet. Never show it as 0, and 0 never means nobody is there.
-function result({ checked_count: seen }) {
-  if (seen == null) return 'No checked people count yet.'
-  if (seen === 0) return 'The drone saw nobody. People may still be there.'
-  return `The drone saw ${seen} ${seen === 1 ? 'person' : 'people'}.`
-}
-
-// The drone search to decide on. Nothing is sent until a person presses Approve.
-export default function SearchBar({ search: s }) {
-  const { busy, problem, store } = useSave('searches', s.id)
-  const waiting = s.state === 'suggested'
-
+// The drone search, one step at a time: approve it, add its video, count the people.
+export default function SearchBar({ search, parts, onVideo }) {
+  const Step = STEPS[search.state]
   return (
     <section className="search" aria-label="Drone search">
-      <Jugnu state={s.state} />
-      <div className="search-text" aria-live="polite">
-        <p className="label">{LABELS[s.state]}{s.state === 'approved' && s.approved_at && ` at ${time(s.approved_at)}`}</p>
-        <h3>{waiting ? `Send a drone to part ${s.part_number}` : `Drone search of part ${s.part_number}`}</h3>
-        <p>{waiting ? s.reason : result(s)}</p>
-        {problem && <p role="alert">{problem}</p>}
+      <Jugnu state={search.state} />
+      <div className="search-step" aria-live="polite">
+        <Step search={search} parts={parts} onVideo={onVideo} />
       </div>
-      {waiting && (
-        <div className="search-action">
-          <button className="main" disabled={busy} onClick={() => store({ state: 'approved', approved_at: new Date().toISOString() })}>Approve</button>
-          <small>Nothing is sent until you approve.</small>
-        </div>
-      )}
     </section>
   )
+}
+
+function Text({ label, title, problem, children }) {
+  return (
+    <div className="search-text">
+      <p className="label">{label}</p>
+      <h3>{title}</h3>
+      {children}
+      {problem && <p role="alert">{problem}</p>}
+    </div>
+  )
+}
+
+// Step 1. Nothing is sent until a person presses Approve.
+function Decide({ search: s, parts }) {
+  const { busy, problem, store } = useSave('searches', s.id)
+  const [picked, setPicked] = useState(null) // the part chosen with Change
+  const part = picked ?? s.part_number
+
+  // One save, because the database locks the part once a search is approved. It always sends the part
+  // on the screen, even if the agent has just suggested another one.
+  const approve = () =>
+    store({ part_number: part, reason: part === s.part_number ? s.reason : 'Chosen by the control room', state: 'approved' })
+
+  return (
+    <>
+      <Text label={picked ? 'Change the search' : 'Suggested search'} title={`Send a drone to part ${part}`} problem={problem}>
+        <p>{picked ? 'Choose the road part to search.' : s.reason}</p>
+      </Text>
+      <div className="search-action">
+        <div className="search-buttons">
+          {picked && (
+            <div className="segmented" role="group" aria-label="Road part">
+              {parts.map((n) => <button key={n} aria-label={`Part ${n}`} aria-pressed={n === part} onClick={() => setPicked(n)}>{n}</button>)}
+            </div>
+          )}
+          <button className="main" disabled={busy} onClick={approve}>{picked ? `Approve part ${part}` : 'Approve'}</button>
+          <button disabled={busy} onClick={() => setPicked(picked ? null : s.part_number)}>{picked ? 'Cancel' : 'Change'}</button>
+        </div>
+        <small>Nothing is sent until you approve.</small>
+      </div>
+    </>
+  )
+}
+
+// Step 2. The AI counts the people in the video, and a person checks it or types the count.
+function Count({ search: s, onVideo }) {
+  const { busy, problem, store } = useSave('searches', s.id)
+  const [adding, setAdding] = useState(false)
+  const [badFile, setBadFile] = useState('')
+  const [typed, setTyped] = useState(null) // null until a person types, so a late AI count never replaces it
+  const picker = useRef(null)
+  const count = typed ?? s.ai_count ?? ''
+  // Clearing the box before the AI is done leaves room for its count. After that, empty stays empty.
+  const type = (e) => setTyped(e.target.value === '' && s.ai_count == null ? null : e.target.value)
+
+  const pickVideo = async (e) => {
+    const file = e.target.files[0]
+    e.target.value = '' // so the same file can be picked again
+    if (!file) return
+    const bad = problemWith(file)
+    setBadFile(bad)
+    if (bad) return
+    setAdding(true)
+    if (await store(async () => ({ video_path: await addVideo(s.id, file) }))) onVideo()
+    setAdding(false)
+  }
+
+  const saveCount = (e) => {
+    e.preventDefault()
+    // An empty box means nobody has counted. Number('') would turn it into 0.
+    if (count !== '') store({ checked_count: Number(count), state: 'done' })
+  }
+
+  return (
+    <>
+      <Text label={`Search approved${s.approved_at ? ` at ${time(s.approved_at)}` : ''}`} title={`Drone search of part ${s.part_number}`} problem={badFile || problem}>
+        <p>{adding ? 'Adding the video...' : progress(s)}</p>
+      </Text>
+      <form className="search-buttons" onSubmit={saveCount}>
+        {!s.video_path && (
+          <>
+            <input ref={picker} type="file" accept="video/*" hidden onChange={pickVideo} />
+            <button type="button" className="main" title="Up to 50 MB" disabled={busy} onClick={() => picker.current.click()}>Add video</button>
+          </>
+        )}
+        <label>People seen<input type="number" inputMode="numeric" min="0" max="999" step="1" required value={count} onChange={type} /></label>
+        <button className={s.video_path ? 'main' : ''} disabled={busy}>Save count</button>
+      </form>
+    </>
+  )
+}
+
+// Step 3.
+function Result({ search: s }) {
+  return <Text label="Search finished" title={`Drone search of part ${s.part_number}`}><p>{result(s.checked_count)}</p></Text>
+}
+
+const time = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+
+// null means nobody has counted yet. Never show it as 0, and 0 never means nobody is there.
+function progress({ ai_count: ai, video_path, view }) {
+  if (ai === 0) return 'The AI saw nobody, but it can miss people. Check the video.'
+  if (ai != null) return `The AI counted ${ai}. Check the video and correct it if needed.`
+  if (video_path) return 'Counting people... You can also type the count.'
+  return `Not counted yet. Add the ${view === 'thermal' ? 'thermal ' : ''}video or type the count.`
+}
+
+function result(seen) {
+  if (seen == null) return 'Not counted yet.'
+  if (seen === 0) return 'The drone saw nobody. People may still be there.'
+  return `The drone saw ${seen} ${seen === 1 ? 'person' : 'people'}.`
 }
