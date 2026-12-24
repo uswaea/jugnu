@@ -1,7 +1,8 @@
 """Runs the agent without Supabase, for building and testing. Owner: Laiba.
 
     python -m agent.main --try       you type the family's messages and make Ayesha's choices
-    python -m agent.main --pretend   a fixed script plays both, to check quickly that everything still works
+    python -m agent.main --pretend   a fixed script plays both, to check quickly that everything still works.
+                                     It uses saved answers, so it needs no internet and no Gemini questions
 """
 from datetime import datetime
 from pathlib import Path
@@ -52,6 +53,12 @@ class PretendStore:
 
     def video_file(self, path):
         return str(VIDEOS / path)
+
+
+def saved_answers(text, started_at):
+    """What Gemini understands from the script below. Only for --pretend."""
+    return {"people": "Hamza and 2 friends", "people_count": 3, "vehicle": "White Corolla", "last_place": "Naran",
+            "last_km": 0, "last_time": "2026-08-10T14:10:00+05:00" if "2:10" in text else None, "direction": "Babusar"}
 
 
 def people_do_the_next_thing(store):
@@ -171,10 +178,10 @@ def you_do_the_next_thing(store, ask=input):
     return None
 
 
-def tell_the_story(store=None, next_thing=people_do_the_next_thing):
+def tell_the_story(store=None, next_thing=people_do_the_next_thing, reader=None):
     store = store or PretendStore()
     store.add("reports", {"phone": "0300 0000000"})
-    agent = Agent(store)
+    agent = Agent(store, reader=reader)
     agent.run_once()
     while said := next_thing(store):
         print(said)

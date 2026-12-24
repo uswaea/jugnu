@@ -18,7 +18,7 @@ NOTHING = dict.fromkeys(Details.model_fields)
 def gemini_says(monkeypatch):
     def says(**details):
         monkeypatch.setattr(tool, "ask_gemini", lambda *a, **k: SimpleNamespace(parsed=Details(**{**NOTHING, **details})))
-        return read_message("a message", FLOOD)
+        return read_message("They called at 2:10", FLOOD)
     return says
 
 
@@ -37,10 +37,15 @@ def test_the_distance_comes_from_our_list(gemini_says):
 
 
 def test_a_strange_time_is_not_used(gemini_says):
-    assert gemini_says(last_time="2026-08-10T14:10:00")["last_time"] == "2026-08-10T14:10:00+05:00"
-    assert gemini_says(last_time="2026-08-10T09:10:00Z")["last_time"] == "2026-08-10T14:10:00+05:00"
-    assert gemini_says(last_time="afternoon")["last_time"] is None
-    assert gemini_says(last_time="2025-01-01T14:10:00+05:00")["last_time"] is None
+    assert gemini_says(time_words="2:10", last_time="2026-08-10T14:10:00")["last_time"] == "2026-08-10T14:10:00+05:00"
+    assert gemini_says(time_words="2:10", last_time="2026-08-10T09:10:00Z")["last_time"] == "2026-08-10T14:10:00+05:00"
+    assert gemini_says(time_words="2:10", last_time="afternoon")["last_time"] is None
+    assert gemini_says(time_words="2:10", last_time="2025-01-01T14:10:00+05:00")["last_time"] is None
+
+
+def test_a_made_up_time_is_not_used(gemini_says):
+    assert gemini_says(last_time=FLOOD)["last_time"] is None
+    assert gemini_says(time_words="4 pm", last_time=FLOOD)["last_time"] is None  # those words are not in the message
 
 
 # Real messages. Only what is listed is compared. None means the message does not say it.

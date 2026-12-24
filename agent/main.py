@@ -2,7 +2,7 @@
 
     python -m agent.main             the real one, connected to Supabase
     python -m agent.main --try       you type the messages and make the choices, no Supabase needed
-    python -m agent.main --pretend   a fixed script plays the whole story, no Supabase needed
+    python -m agent.main --pretend   a fixed script plays the whole story, no Supabase or Gemini needed
 
 Every 2 seconds it looks at what has changed, chooses the next tool, uses it, and looks again.
 When only a person can do the next thing (approve, add a video, check a count), it pauses.
@@ -60,8 +60,9 @@ def ayeshas_choices(world):
 
 
 class Agent:
-    def __init__(self, store, now=time.monotonic):
+    def __init__(self, store, now=time.monotonic, reader=None):
         self.store, self.now = store, now
+        self.reader = reader   # used instead of Gemini by --pretend
         self.done = set()      # messages and answers already read
         self.failed = {}       # what failed -> (how many times, when to try again)
         self.steps = 0
@@ -200,7 +201,7 @@ class Agent:
 
     def read(self, target):
         report = target["report"]
-        found = read_message(target["text"], self.store.started_at)
+        found = (self.reader or read_message)(target["text"], self.store.started_at)
         # Fill in only what is empty, so the agent never changes what Ayesha typed
         new = {d: found[d] for d in DETAILS if found.get(d) not in (None, "") and report.get(d) is None}
         if new.get("people_count") == 0:
@@ -307,9 +308,12 @@ def main():
     options.add_argument("--pretend", action="store_true", help="watch a fixed script")
     chosen = options.parse_args()
     if chosen.by_hand or chosen.pretend:
-        from agent.pretend import people_do_the_next_thing, tell_the_story, you_do_the_next_thing
+        from agent.pretend import saved_answers, tell_the_story, you_do_the_next_thing
 
-        tell_the_story(next_thing=you_do_the_next_thing if chosen.by_hand else people_do_the_next_thing)
+        if chosen.by_hand:
+            tell_the_story(next_thing=you_do_the_next_thing)
+        else:
+            tell_the_story(reader=saved_answers)
         return
 
     agent = Agent(SupabaseStore())
