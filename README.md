@@ -66,6 +66,17 @@ Then open http://localhost:5173/dashboard for rescue teams, or http://localhost:
 
 All reports in the app are made-up demo data.
 
+### Connect the database
+
+Without this, the app uses made-up data. In a [Supabase](https://supabase.com) project, open the SQL Editor and run these files from the `supabase` folder, in order:
+
+1. `1_tables.sql`: the tables, and who can do what. Run it once.
+2. `2_example.sql`: the example road. Run it again at any time to reset the demo.
+3. `3_control_room.sql`: lets a login into the control room. A login that is not on this list sees nothing.
+4. `4_check_rules.sql`: checks that the database keeps our rules. "Success" means they all hold.
+
+Then copy `.env.example` to `.env` and fill it in. The laptop that runs the agent also needs `agent/.env`.
+
 ## Team
 
 **Aura(t)**, HackX 2026
