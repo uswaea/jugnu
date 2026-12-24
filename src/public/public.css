@@ -45,6 +45,20 @@
   .card small { display: block; margin-top: 12px; font-size: .875rem; color: var(--ink-soft); }
   .quiet { display: grid; place-items: center; min-height: 44px; margin: 8px 0 -8px; color: var(--ink-soft); font-size: .9375rem; }
 
+  /* Family page */
+  .hints { margin: 8px 0 0; padding-left: 20px; color: var(--ink-soft); }
+  .chat { display: grid; gap: 8px; margin: 16px 0; padding: 0; list-style: none; }
+  .chat li { justify-self: start; max-width: 88%; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--round); background: var(--page); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .chat .mine { justify-self: end; background: var(--raised); }
+  .card .chat h2 { font-size: inherit; line-height: inherit; font-weight: 500; letter-spacing: 0; text-transform: none; }
+  .chat h2:focus { outline: none; }
+  /* On phones the mascot is small here, so the Send button is visible without scrolling */
+  @media (max-width: 899px) {
+    .screen:has(#family-text) .mascot { flex: none; min-height: 0; padding-bottom: 12px; }
+    .screen:has(#family-text) .mascot img { width: 64px; }
+    .screen:has(#family-text) .mascot::before { display: none; }
+  }
+
   /* Login */
   .login { gap: 16px; }
   .login .brand { padding-bottom: 0; margin-top: auto; }
