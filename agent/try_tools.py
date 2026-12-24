@@ -19,7 +19,10 @@ report["checked"] = True
 scores = score_road([report], [], FLOOD)
 search = {**propose_search(scores), "state": "approved", "checked_count": None}
 print("4. Scores:", [round(s) for s in scores], "->", search["reason"])
-print("5. People seen in the video:", check_video("example.mp4", "thermal"))
+try:
+    print("5. People seen in the video:", check_video("public/videos/empty-thermal.mp4", "thermal"))
+except (FileNotFoundError, ImportError) as problem:  # the clip is on Drive, and only Laiba needs the model
+    print("5. Video not checked, so this example pretends nobody was seen:", problem)
 
 search.update(state="done", checked_count=0)
 scores = score_road([report], [search], FLOOD)
