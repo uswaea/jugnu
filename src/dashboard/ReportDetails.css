@@ -1,0 +1,19 @@
+/* Only for the report card (ReportDetails.jsx). The colours come from dashboard.css. */
+.dash .report-card {
+  .report-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .said { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .soft { font-size: .875rem; color: var(--ink-soft); }
+  .asked { display: grid; justify-items: start; gap: 4px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+  .lines dt { flex: 1 1 50%; }
+  .lines dd { min-width: 0; padding: 8px 0; font-size: .9375rem; overflow-wrap: anywhere; }
+  .decision a { color: var(--ink); }
+
+  .details-form { display: grid; gap: 12px; padding-top: 16px; }
+  .details-form label { display: grid; gap: 4px; font-size: .875rem; }
+  .details-form input { width: 100%; height: 44px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 10px; background: var(--page); font-size: .9375rem; }
+  .details-form .actions { margin-top: 4px; }
+  .details-form button { flex: 1; min-height: 44px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 10px; background: none; }
+  .details-form button:hover { background: var(--raised); }
+  .details-form button.main { background: var(--gold); border-color: var(--gold); color: #0a070d; font-weight: 600; }
+  .details-form button.main:hover { background: var(--cream); }
+}
