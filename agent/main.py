@@ -10,6 +10,7 @@ It never approves a search, confirms a report or checks its own count. Only Ayes
 """
 import argparse
 import time
+from pathlib import Path
 from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -26,6 +27,7 @@ MAX_STEPS = 30      # then stop and ask Ayesha
 MAX_TRIES = 3       # for a tool that fails, such as when the internet is down
 RETRY_SECONDS = 30
 LOOK_EVERY = 2
+CLIPS = Path(__file__).resolve().parents[1] / "public" / "videos"
 
 
 class State(TypedDict, total=False):
@@ -42,14 +44,19 @@ def is_empty(report):
     return all(report.get(d) is None for d in DETAILS)
 
 
+def is_merged(report):
+    """same_as is only a suggestion until Ayesha confirms it. Until then these people still count as missing."""
+    return bool(report.get("same_as")) and report["checked"]
+
+
 def reports_to_score(world):
-    """Reports that the road score can use: still missing, not a copy of another, with a time and place."""
+    """Reports that the road score can use: still missing, not merged into another, with a time and place."""
     return [r for r in world["reports"]
-            if is_open(r) and not r.get("same_as") and r.get("last_time") and r.get("last_km") is not None]
+            if is_open(r) and not is_merged(r) and r.get("last_time") and r.get("last_km") is not None]
 
 
 def everyone_found(world):
-    real = [r for r in world["reports"] if not r.get("same_as") and (r.get("message") or not is_empty(r))]
+    real = [r for r in world["reports"] if not is_merged(r) and (r.get("message") or not is_empty(r))]
     return bool(real) and not any(is_open(r) for r in real)
 
 
@@ -111,7 +118,8 @@ class Agent:
         return "wait", {}
 
     def jobs(self, world):
-        reports = [r for r in world["reports"] if is_open(r)]
+        # The agent leaves a confirmed report alone, and the database would refuse the change too
+        reports = [r for r in world["reports"] if is_open(r) and not r["checked"]]
 
         # 1. Read new messages
         for r in reports:
@@ -135,7 +143,7 @@ class Agent:
                 continue  # waiting for the family
             elif all(q["question"] != question for q in asked):
                 yield "ask_family", {"report": r, "question": question}
-            elif not r["needs_check"] and not r["checked"]:
+            elif not r["needs_check"]:
                 yield "check_report", {"report": r, "why": "The family's answer did not give the missing detail."}
 
         # 3. Count the people in a new video
@@ -165,17 +173,23 @@ class Agent:
 
         # 6. Suggest the next part, one at a time
         seen = sum(s["checked_count"] for s in finished)
-        reported = sum(r["people_count"] or 1 for r in world["reports"] if r["checked"] and not r.get("same_as"))
-        waiting = any(s["state"] in ("suggested", "approved") for s in searches)
+        reported = sum(r["people_count"] or 1 for r in world["reports"] if r["checked"] and not is_merged(r))
+        waiting = [s for s in searches if s["state"] in ("suggested", "approved")]
         if confirmed and not waiting and seen < reported:
             yield "propose_search", {"scores": scores}
+        for s in waiting:
+            best = propose_search(scores)
+            # The reason names the agent's own part. If they differ, Ayesha chose another part, so leave it
+            is_mine = (s["reason"] or "").startswith(f"Part {s['part_number']} ")
+            if confirmed and s["state"] == "suggested" and is_mine and s["part_number"] != best["part_number"]:
+                yield "propose_search", {"scores": scores, "search": s}
 
     # USE A TOOL
 
     @staticmethod
     def key(tool, target):
         row = target.get("report") or target.get("search") or {}
-        return tool, row.get("id"), row.get("video_path"), target.get("mark")
+        return tool, row.get("id"), row.get("video_path"), target.get("mark"), tuple(target.get("scores", ()))
 
     def using(self, name, tool):
         def node(state):
@@ -238,6 +252,9 @@ class Agent:
 
     def propose(self, target):
         search = propose_search(target["scores"])
+        if "search" in target:  # the scores changed before Ayesha approved, and only one suggestion can wait
+            self.store.update("searches", target["search"]["id"], search)
+            return f"Changed the suggestion to part {search['part_number']}. Waiting for approval."
         self.store.add("searches", {**search, "state": "suggested", "incident_id": self.store.incident_id})
         return f"Suggested part {search['part_number']}. Waiting for approval."
 
@@ -257,7 +274,7 @@ class SupabaseStore:
 
         self.db = connect()
         active = (self.db.table("incidents").select("*").eq("state", "active")
-                  .order("created_at", desc=True).limit(1).execute().data)
+                  .order("started_at", desc=True).limit(1).execute().data)
         if not active:
             raise SystemExit("There is no active incident in Supabase. Run supabase/2_example.sql first.")
         self.incident = active[0]
@@ -283,18 +300,19 @@ class SupabaseStore:
         self.db.table(table).update(changes).eq("id", row_id).execute()
 
     def save_scores(self, scores):
-        for number, score in enumerate(scores, 1):
-            (self.db.table("road_parts").update({"score": score})
-             .eq("incident_id", self.incident_id).eq("number", number).execute())
+        # The database only takes all 5 at once, so the dashboard never shows half of a change
+        self.db.rpc("save_scores", {"incident": self.incident_id, "scores": scores}).execute()
 
     def add_step(self, tool, summary):
         self.add("agent_steps", {"incident_id": self.incident_id, "tool": tool, "summary": summary})
 
     def video_file(self, path):
-        """Download a video from the private folder, and return where it is on this laptop."""
+        """Where the video is on this laptop. The demo clips are in public/videos. Others are downloaded."""
         import tempfile
-        from pathlib import Path
 
+        clip = CLIPS / Path(path).name
+        if clip.is_file():
+            return str(clip)
         folder = Path(tempfile.gettempdir()) / "jugnu-videos"
         folder.mkdir(exist_ok=True)
         file = folder / path.replace("/", "_").replace("\\", "_")

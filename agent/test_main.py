@@ -141,3 +141,53 @@ def test_you_can_type_any_message_and_make_every_choice(monkeypatch):
     assert heard[0] == "Ali ka phone band hai" and "pata nahi" in heard[1]
     assert (report["people"], report["last_time"], report["state"]) == ("Ali", "2026-08-10T14:30:00+05:00", "found")
     assert (search["part_number"], search["ai_count"], search["checked_count"]) == (2, 0, 1)
+
+
+def test_a_suggested_merge_still_counts_as_missing_until_ayesha_confirms_it():
+    found = {**COMPLETE, "checked": True, "state": "found"}
+    store = world(found, {**COMPLETE, "same_as": "reports-1"})
+    agent = Agent(store)
+    agent.run_once()
+    assert "stop" not in tools_used(store)
+    store.tables["reports"][1]["checked"] = True  # now it is merged
+    agent.run_once()
+    assert tools_used(store)[-1] == "stop"
+
+
+def test_it_leaves_a_confirmed_report_alone():
+    store = world({"message": "hello", "people": "Ali", "checked": True})
+    store.add("questions", {"report_id": "reports-1", "question": "When?", "answer": "2:10"})
+    Agent(store).run_once()
+    assert tools_used(store) == [] and store.tables["reports"][0]["last_time"] is None
+
+
+def test_a_waiting_suggestion_follows_the_scores_but_not_over_ayeshas_choice(monkeypatch):
+    store = world({**COMPLETE, "checked": True})
+    agent = Agent(store)
+    agent.run_once()
+    monkeypatch.setattr(main, "score_road", lambda *a: [4, 86, 4, 3, 3])
+    agent.run_once()
+    assert [s["part_number"] for s in store.tables["searches"]] == [2]
+    store.tables["searches"][0]["part_number"] = 5  # Ayesha knows better
+    agent.run_once()
+    assert [s["part_number"] for s in store.tables["searches"]] == [5]
+
+
+def test_supabase_gets_all_scores_at_once_and_demo_clips_are_not_downloaded(tmp_path, monkeypatch):
+    calls = []
+
+    class FakeDatabase:
+        def rpc(self, name, values):
+            calls.append((name, values))
+            return self
+
+        def execute(self):
+            pass
+
+    store = object.__new__(main.SupabaseStore)
+    store.db, store.incident_id = FakeDatabase(), "i"
+    store.save_scores([3, 3, 30, 53, 11])
+    assert calls == [("save_scores", {"incident": "i", "scores": [3, 3, 30, 53, 11]})]
+    monkeypatch.setattr(main, "CLIPS", tmp_path)
+    (tmp_path / "clip.mp4").write_bytes(b"x")
+    assert store.video_file("clip.mp4") == str(tmp_path / "clip.mp4")

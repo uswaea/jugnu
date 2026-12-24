@@ -22,8 +22,16 @@ NEW_ROWS = {
 }
 
 
+# What supabase/1_tables.sql lets the agent change. Only a person can do the rest.
+AGENT_CAN_CHANGE = {
+    "reports": {"people", "people_count", "vehicle", "last_place", "last_km", "last_time", "direction", "same_as",
+                "needs_check"},
+    "searches": {"part_number", "reason", "view", "ai_count"},
+}
+
+
 class PretendStore:
-    """Keeps the tables in memory. It has the same functions as SupabaseStore in main.py."""
+    """Keeps the tables in memory. It has the same functions as SupabaseStore in main.py, and refuses the same things."""
 
     incident_id, started_at = "incident-1", "2026-08-10T16:00:00+05:00"
 
@@ -43,9 +51,16 @@ class PretendStore:
         rows.append({"id": f"{table}-{len(rows) + 1}", **NEW_ROWS[table], **row})
 
     def update(self, table, row_id, changes):
-        next(row for row in self.tables[table] if row["id"] == row_id).update(changes)
+        row = next(row for row in self.tables[table] if row["id"] == row_id)
+        if not_allowed := changes.keys() - AGENT_CAN_CHANGE.get(table, set()):
+            raise PermissionError(f"permission denied: the agent cannot change {not_allowed} in {table}")
+        if table == "reports" and row["checked"] and changes.keys() - {"needs_check"}:
+            raise PermissionError("A person confirmed this report, so only a person can change it.")
+        row.update(changes)
 
     def save_scores(self, scores):
+        if len(scores) != 5 or abs(sum(scores) - 100) > 0.5 or min(scores) <= 0:
+            raise ValueError("Give 5 scores that add up to 100, and none can be 0.")
         self.scores = list(scores)
 
     def add_step(self, tool, summary):
