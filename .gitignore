@@ -232,3 +232,8 @@ dist/
 # Large files: share these on Drive, not GitHub
 *.pt
 public/videos/*.mp4
+
+# Drone model training
+.venv/
+
+yolo11s.pt
