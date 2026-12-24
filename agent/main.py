@@ -9,6 +9,7 @@ When only a person can do the next thing (approve, add a video, check a count), 
 It never approves a search, confirms a report or checks its own count. Only Ayesha does.
 """
 import argparse
+import sys
 import time
 from pathlib import Path
 from typing import TypedDict
@@ -321,6 +322,7 @@ class SupabaseStore:
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8")  # so Windows can also save Urdu questions to a file
     options = argparse.ArgumentParser()
     options.add_argument("--try", action="store_true", dest="by_hand", help="type the messages yourself")
     options.add_argument("--pretend", action="store_true", help="watch a fixed script")
