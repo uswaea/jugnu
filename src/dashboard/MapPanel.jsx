@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { AttributionControl, MapContainer, TileLayer } from 'react-leaflet'
 import Icon from './Icons'
 import Road, { fitRoad } from './Road'
+import { smooth } from './smooth'
 
 const LAYERS = {
   satellite: {
@@ -15,12 +16,12 @@ const LAYERS = {
   },
 }
 
-export default function MapPanel({ parts: rows }) {
+export default function MapPanel({ parts: rows, searches }) {
   const [map, setMap] = useState(null)
   const [layer, setLayer] = useState('satellite')
   const [keyOpen, setKeyOpen] = useState(false)
   const roads = layer === 'roads'
-  const parts = [...rows].sort((a, b) => a.number - b.number)
+  const parts = useMemo(() => rows.map((p) => ({ ...p, curve: smooth(p.line) })).sort((a, b) => a.number - b.number), [rows])
 
   return (
     <>
@@ -29,7 +30,7 @@ export default function MapPanel({ parts: rows }) {
         {/* Credit first, so it notices when the layer below is swapped. */}
         <AttributionControl prefix={false} />
         <TileLayer key={layer} className={layer} {...LAYERS[layer]} />
-        {parts.length > 0 && <Road parts={parts} keyOpen={keyOpen} />}
+        {parts.length > 0 && <Road parts={parts} searches={searches} keyOpen={keyOpen} />}
       </MapContainer>
       <div className="tools">
         <button className="zoom" aria-label="Zoom in" title="Zoom in" onClick={() => map?.zoomIn()}><Icon name="plus" /></button>

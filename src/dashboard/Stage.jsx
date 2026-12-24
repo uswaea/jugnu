@@ -1,14 +1,18 @@
 import { useState } from 'react'
 import Icon from './Icons'
 import MapPanel from './MapPanel'
+import SearchBar from './SearchBar'
 import VideoPanel from './VideoPanel'
+import { pickSearch } from './pickSearch'
 
 const VIEWS = { map: 'Map', normal: 'Video', thermal: 'Thermal' }
 const when = (t) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
-// The large framed area: the road map, or the drone video of the newest search.
+// The large framed area: the road map, or the drone video of the newest search. The search to approve is below it.
 export default function Stage({ incident, parts, searches }) {
   const [view, setView] = useState('map')
+  // A search that waits for approval always comes first.
+  const search = pickSearch(searches, ['suggested', 'approved', 'done'])
 
   return (
     <main className="stage">
@@ -27,10 +31,11 @@ export default function Stage({ incident, parts, searches }) {
       <div className="frame">
         {/* The map stays loaded behind the video, so it keeps its place. */}
         <section className="layer" aria-label="Map of the road" inert={view !== 'map'}>
-          <MapPanel parts={parts} />
+          <MapPanel parts={parts} searches={searches} />
         </section>
         {view !== 'map' && <VideoPanel key={view} searches={searches} view={view} />}
       </div>
+      {search && <SearchBar key={search.id} search={search} />}
     </main>
   )
 }

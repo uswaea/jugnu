@@ -112,13 +112,12 @@
   .leaf .leaflet-layer.roads { filter: invert(1) grayscale(1) sepia(1) hue-rotate(235deg) saturate(.35) brightness(.85); opacity: .7; }
   .leaf .leaflet-control-attribution { padding: 2px 10px; border-radius: 8px 0 0; background: #0a070db3; font-size: .6875rem; color: var(--ink-soft); }
   .leaf .leaflet-control-attribution a { color: inherit; }
-  .leaf .jugnu-name { display: grid; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: #0a070de6; color: var(--ink); box-shadow: none; line-height: 1.35; }
-  .leaf .jugnu-name::before { display: none; }
-  .jugnu-name strong { font-size: .875rem; font-weight: 500; }
-  .jugnu-name span { font-size: .8125rem; color: var(--ink-soft); }
-
   /* The road. Road.jsx sets the colour and width of each part from its score. */
-  .leaf .part-glow { filter: blur(7px); }
+  .leaf .part-shade { filter: blur(5px); }
+  .leaf .part-wide { filter: blur(12px); }
+  .leaf .part-near { filter: blur(4px); }
+  /* Sparks of light, 26px apart */
+  .leaf .part-light { stroke-dasharray: 5 21; stroke-linecap: round; }
   .leaf .part-label { display: grid; place-items: center; border: 1px solid var(--edge); border-radius: 8px; background: #0a070de6; color: var(--ink); font-size: .875rem; font-weight: 450; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .leaf .part-label.top { border-color: var(--gold); color: var(--gold); font-weight: 600; }
 
@@ -142,28 +141,43 @@
   .no-video code { font-size: .8125rem; color: var(--ink-soft); }
   .video small { position: absolute; top: 16px; left: 20px; font-size: .8125rem; color: var(--ink-soft); }
 
-  /* Jugnu: a firefly drawn as a drone */
-  .jugnu { --light: var(--orange); position: relative; display: block; width: 56px; height: 56px; }
-  .jugnu::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(closest-side, var(--light), transparent); opacity: .35; }
-  .jugnu svg { position: relative; display: block; width: 100%; height: 100%; overflow: visible; }
-  .jugnu .wings { fill: var(--light); fill-opacity: .28; stroke: var(--light); stroke-width: 1.5; }
-  .jugnu .ring { display: none; fill: none; stroke: var(--light); stroke-width: 3; stroke-dasharray: 1 5.07; transform-origin: 32px 32px; }
-  .jugnu .body { fill: #0a070d; stroke: var(--light); stroke-width: 2; }
-  .jugnu text { fill: #fff; font: 550 15px 'Inter Variable', sans-serif; }
-  .jugnu.flying { --light: var(--gold); }
-  .jugnu.flying::before { inset: -30%; opacity: .5; }
-  .jugnu.flying .body { fill: var(--gold); }
-  .jugnu.flying text { fill: #0a070d; font-weight: 650; }
+  /* The drone search, under the map */
+  .search { flex: none; display: flex; align-items: center; gap: 16px; min-height: 100px; margin-top: 16px; padding: 14px 20px 14px 16px; border: 1px solid var(--line); border-radius: var(--round); background: var(--panel); }
+  .search .jugnu { flex: none; width: 52px; height: 52px; margin: 0 4px; }
+  .search-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .search h3 { font-size: 1.1875rem; line-height: 1.35; font-weight: 550; text-wrap: balance; }
+  .search-text p:not(.label) { font-size: .875rem; color: var(--ink-soft); }
+  .search-text p[role='alert'] { color: var(--gold); }
+  .search-action { flex: none; display: grid; justify-items: center; gap: 6px; }
+  .search-action small { font-size: .8125rem; color: var(--ink-soft); }
+  .search .main { width: 100%; min-height: 44px; padding: 0 28px; border: 1px solid var(--gold); border-radius: 10px; background: var(--gold); color: #0a070d; font-weight: 600; }
+  .search .main:hover { background: var(--cream); }
+
+  /* Jugnu: a firefly drawn as a drone. Dim while it waits, bright once a person approves the search. */
+  .jugnu { --light: var(--orange); --heart: var(--gold); --halo: 1; position: relative; isolation: isolate; display: block; width: 100%; height: 100%; }
+  .jugnu::before { content: ''; position: absolute; inset: calc(var(--halo) * -50%); z-index: -2; border-radius: 50%; background: radial-gradient(closest-side, var(--heart), color-mix(in srgb, var(--light) 45%, transparent) 45%, transparent); opacity: .8; }
+  /* On the map there is a soft shadow behind it, so it stands out while the road still shows through */
+  .jugnu.on-map::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, #2b1500e6 40%, #2b150080 70%, transparent); }
+  .jugnu svg { position: relative; display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 5px var(--heart)); }
+  .jugnu .wings { fill: var(--light); fill-opacity: .5; stroke: var(--heart); stroke-width: 1.5; }
+  .jugnu .ring, .jugnu .pulse { display: none; fill: none; stroke: var(--light); transform-origin: 32px 32px; }
+  .jugnu .ring { stroke-width: 3; stroke-dasharray: 1 5.07; }
+  .jugnu .body { fill: var(--light); stroke: var(--heart); stroke-width: 2; }
+  .jugnu .light { fill: var(--cream); }
+  .jugnu.flying { --light: var(--gold); --heart: var(--cream); --halo: 1.7; }
+  .jugnu.flying .light { r: 8px; fill: #fff; }
   .jugnu.flying .ring { display: block; }
-  .jugnu.team { --light: var(--cream); }
-  .jugnu.team .wings, .jugnu.team::before { display: none; }
-  .jugnu.done { --light: #a98bb0; opacity: .8; }
-  .jugnu.done::before { display: none; }
-  .jugnu.active::after { content: ''; position: absolute; inset: -9px; border: 1.5px solid #fff; border-radius: 10px; --m: linear-gradient(#000 0 0); mask: var(--m) 0 0, var(--m) 100% 0, var(--m) 0 100%, var(--m) 100% 100%; mask-size: 16px 16px; mask-repeat: no-repeat; }
+  .jugnu.done { --light: #a98bb0; --heart: #a98bb0; opacity: .8; }
+  .jugnu.done .body { fill: #0a070d; }
+  .jugnu.done::before, .jugnu.done .light { display: none; }
+  .search .jugnu { --halo: .35; }
   @media (prefers-reduced-motion: no-preference) {
-    .jugnu.waiting::before { animation: glow 4s ease-in-out var(--delay, 0s) infinite; }
-    .jugnu.flying svg { animation: hover 4s ease-in-out var(--delay, 0s) infinite; }
-    .jugnu.flying .ring { animation: turn 16s linear infinite; }
+    .jugnu.waiting::before { animation: glow 3s ease-in-out infinite; }
+    .jugnu.flying svg { animation: hover 3s ease-in-out infinite; }
+    .jugnu.flying .ring { animation: turn 12s linear infinite; }
+    .jugnu.on-map.flying .pulse { display: block; stroke-width: 2; animation: pulse 2.4s ease-out infinite; }
+    .leaf .part-light { animation: run 2.6s linear infinite; }
+    .leaf .part-light.approved { animation-duration: .9s; }
   }
 
   /* Mission panel */
@@ -230,6 +244,8 @@
     .segmented button { padding: 0 10px; }
     .pair dt { font-size: .8125rem; }
     .stage-head { flex-wrap: wrap; gap: 12px 16px; }
+    .search h3 { font-size: 1.0625rem; }
+    .search-action small { max-width: 17ch; text-align: center; line-height: 1.3; }
   }
   /* Between tablet and laptop an open sidebar would squeeze the map, so it slides over it. */
   @media (max-width: 1240px) {
@@ -251,12 +267,17 @@
     .stage-title h2 { font-size: 1.1875rem; }
     .stage-head .segmented { flex: 1 0 100%; }
     .frame { flex: none; height: 58vh; min-height: 340px; }
+    .search { flex-wrap: wrap; padding: 16px; }
+    .search-action { flex: 1 0 100%; }
+    .search-action small { max-width: none; }
     .layer, .video { inset: 8px; }
     .panel { width: auto; max-height: none; margin: 0 16px 24px; }
     .panel-scroll, .decision { overflow: visible; max-height: none; }
   }
 }
 
-@keyframes glow { 0%, 100% { opacity: .15; } 50% { opacity: .55; } }
+@keyframes glow { 0%, 100% { opacity: .45; } 50% { opacity: .95; } }
 @keyframes hover { 0%, 100% { transform: translateY(1.5px); } 50% { transform: translateY(-2.5px); } }
+@keyframes pulse { from { transform: scale(1); opacity: .9; } to { transform: scale(2.3); opacity: 0; } }
+@keyframes run { to { stroke-dashoffset: -26; } }
 @keyframes turn { to { transform: rotate(360deg); } }

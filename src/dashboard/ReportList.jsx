@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { save } from '../shared/useJugnu'
 import Icon from './Icons'
 import { NOT_KNOWN, isMissing } from './people'
+import useSave from './useSave'
 
 const TABS = { missing: 'Missing', found: 'Found', safe: 'Safe' }
 const tabOf = (r) => (isMissing(r) ? 'missing' : r.state)
@@ -59,20 +59,10 @@ export default function ReportList({ reports, selected, open, onOpen, onMark, on
 }
 
 function Row({ report: r, active, onOpen, onMark }) {
-  const [busy, setBusy] = useState(false)
-  const [problem, setProblem] = useState('')
-
-  const mark = async (state) => {
+  const { busy, problem, store } = useSave('reports', r.id)
+  const mark = (state) => {
     onMark(r.id) // open it, so the list and the card show the change
-    setBusy(true)
-    setProblem('')
-    try {
-      // Pressing the lit button again takes it back.
-      await save('reports', r.id, { state: r.state === state ? 'open' : state })
-    } catch {
-      setProblem('Not saved. Check the connection and try again.')
-    }
-    setBusy(false)
+    store({ state: r.state === state ? 'open' : state }) // pressing the lit button again takes it back
   }
 
   return (
