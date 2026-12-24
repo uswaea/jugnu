@@ -1,8 +1,12 @@
-![Jugnu: the rescue app that finds who the search missed](jugnu-banner.png)
+![Jugnu: your light in the dark](jugnu-banner.png)
 
 # Jugnu
 
-**The rescue app that finds who the search missed.**
+**Your light in the dark.** Shows where to search next, and why.
+
+> میں راہ میں روشنی کروں گا
+>
+> *"I will light the way."* The jugnu (firefly) in Iqbal's poem *Hamdardi*, to a bird lost in the dark.
 
 Jugnu uses AI and drone video to find missing people in disasters. It counts the people a drone can see, compares that with the number reported missing, and shows how many are still unaccounted for.
 
