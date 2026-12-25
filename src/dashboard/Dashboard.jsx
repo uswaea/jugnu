@@ -53,7 +53,7 @@ export default function Dashboard() {
         </div>
       )}
       {linkOpen && <NewLink onClose={() => setLinkOpen(false)} />}
-      {resetting && <ResetDemo {...resetting} onClose={() => setResetting(null)} />}
+      {resetting && <ResetDemo {...resetting} reports={reports} onShowReport={(id) => { show(id); setListOpen(true) }} onClose={() => setResetting(null)} />}
     </div>
   )
 }

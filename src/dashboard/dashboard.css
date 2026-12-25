@@ -105,9 +105,10 @@
   .row dd { margin: 0; overflow-wrap: anywhere; }
   .row p { font-size: .8125rem; color: var(--ink-soft); }
   .row p[role='alert'] { color: var(--gold); }
-  .marks { position: relative; display: flex; gap: 10px; }
+  .marks { position: relative; display: flex; flex-wrap: wrap; gap: 10px; }
   .marks button { flex: 1; min-height: 44px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 10px; background: none; font-size: .875rem; }
   .marks button:hover { background: var(--raised); }
+  .marks button:nth-child(3) { flex-basis: 100%; } /* "Still missing" goes below, so Found and Safe never move */
   .marks button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: #0a070d; }
 
   /* Stage: the map or the drone video */
