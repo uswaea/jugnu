@@ -3,6 +3,7 @@ import { Jugnu } from './JugnuMarker'
 import useSave from './useSave'
 import { addVideo, problemWith } from './videos'
 
+const CAMERAS = { thermal: 'Thermal', normal: 'Normal' }
 const STEPS = { suggested: Decide, approved: Count, done: Result }
 
 // The drone search, one step at a time: approve it, add its video, count the people.
@@ -33,23 +34,30 @@ function Text({ label, title, problem, children }) {
 function Decide({ search: s, parts }) {
   const { busy, problem, store } = useSave('searches', s.id)
   const [picked, setPicked] = useState(null) // the part chosen with Change
+  const [camera, setCamera] = useState(s.view) // the drone team may only have a normal camera
   const part = picked ?? s.part_number
+  const view = picked ? camera : s.view
 
   // One save, because the database locks the part once a search is approved. It always sends the part
   // on the screen, even if the agent has just suggested another one.
   const approve = () =>
-    store({ part_number: part, reason: part === s.part_number ? s.reason : 'Chosen by the control room', state: 'approved' })
+    store({ part_number: part, view, reason: part === s.part_number ? s.reason : 'Chosen by the control room', state: 'approved' })
 
   return (
     <>
       <Text label={picked ? 'Change the search' : 'Suggested search'} title={`Send a drone to part ${part}`} problem={problem}>
-        <p>{picked ? 'Choose the road part to search.' : s.reason}</p>
+        <p>{!picked ? s.reason : view === 'normal' ? 'The AI only counts in thermal video. You will count this one yourself.' : 'Choose the road part and the camera.'}</p>
       </Text>
       <div className="search-action">
-        <div className="search-buttons">
+        <div className={`search-buttons ${picked ? 'two-rows' : ''}`}>
           {picked && (
             <div className="segmented" role="group" aria-label="Road part">
               {parts.map((n) => <button key={n} aria-label={`Part ${n}`} aria-pressed={n === part} onClick={() => setPicked(n)}>{n}</button>)}
+            </div>
+          )}
+          {picked && (
+            <div className="segmented" role="group" aria-label="Camera">
+              {Object.entries(CAMERAS).map(([key, label]) => <button key={key} aria-pressed={key === view} onClick={() => setCamera(key)}>{label}</button>)}
             </div>
           )}
           <button className="main" disabled={busy} onClick={approve}>{picked ? `Approve part ${part}` : 'Approve'}</button>
@@ -89,13 +97,15 @@ function Count({ search: s, onVideo }) {
     // An empty box means nobody has counted. Number('') would turn it into 0.
     if (count !== '') store({ checked_count: Number(count), state: 'done' })
   }
+  // The drone could not fly, or the video shows too little. Without a count the scores stay the same, and Jugnu goes on.
+  const giveUp = () => store({ state: 'done' })
 
   return (
     <>
       <Text label={`Search approved${s.approved_at ? ` at ${time(s.approved_at)}` : ''}`} title={`Drone search of part ${s.part_number}`} problem={badFile || problem}>
         <p>{adding ? 'Adding the video...' : progress(s)}</p>
       </Text>
-      <form className="search-buttons" onSubmit={saveCount}>
+      <form className="search-buttons two-rows" onSubmit={saveCount}>
         {!s.video_path && (
           <>
             <input ref={picker} type="file" accept="video/*" hidden onChange={pickVideo} />
@@ -104,6 +114,7 @@ function Count({ search: s, onVideo }) {
         )}
         <label>People seen<input type="number" inputMode="numeric" min="0" max="999" step="1" required value={count} onChange={type} /></label>
         <button className={s.video_path ? 'main' : ''} disabled={busy}>Save count</button>
+        <button type="button" title="The drone could not fly, or the video shows too little. The scores stay the same." disabled={busy} onClick={giveUp}>No useful video</button>
       </form>
     </>
   )
@@ -120,12 +131,13 @@ const time = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', m
 function progress({ ai_count: ai, video_path, view }) {
   if (ai === 0) return 'The AI saw nobody, but it can miss people. Check the video.'
   if (ai != null) return `The AI counted ${ai}. Check the video and correct it if needed.`
+  if (video_path && view === 'normal') return 'The AI only counts in thermal video. Watch this one and type the count.'
   if (video_path) return 'Counting people... You can also type the count.'
   return `Not counted yet. Add the ${view === 'thermal' ? 'thermal ' : ''}video or type the count.`
 }
 
 function result(seen) {
-  if (seen == null) return 'Not counted yet.'
+  if (seen == null) return 'No useful video, so nobody was counted and the scores stayed the same.'
   if (seen === 0) return 'The drone saw nobody. People may still be there.'
   return `The drone saw ${seen} ${seen === 1 ? 'person' : 'people'}.`
 }

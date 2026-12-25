@@ -7,10 +7,13 @@
   .lines dt { flex: 1 1 50%; }
   .lines dd { min-width: 0; padding: 8px 0; font-size: .9375rem; overflow-wrap: anywhere; }
   .decision a { color: var(--ink); }
+  .maybe-same { display: grid; justify-items: start; gap: 8px; margin: 8px 0 12px; padding: 12px; border: 1px solid var(--edge); border-radius: 10px; font-size: .875rem; overflow-wrap: anywhere; }
+  .maybe-same button { min-height: 40px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 10px; background: none; }
+  .maybe-same button:hover { background: var(--raised); }
 
   .details-form { display: grid; gap: 12px; padding-top: 16px; }
   .details-form label { display: grid; gap: 4px; font-size: .875rem; }
-  .details-form input { width: 100%; height: 44px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 10px; background: var(--page); font-size: .9375rem; }
+  .details-form :is(input, select) { width: 100%; height: 44px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 10px; background: var(--page); font-size: .9375rem; }
   .details-form .actions { margin-top: 4px; }
   .details-form button { flex: 1; min-height: 44px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 10px; background: none; }
   .details-form button:hover { background: var(--raised); }

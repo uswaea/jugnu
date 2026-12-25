@@ -11,15 +11,15 @@ DETAILS = {"people": "Hamza and 2 friends", "people_count": 3, "vehicle": "White
 COMPLETE = {"message": "hello", **DETAILS}
 
 
-def fake_score(reports, searches, started_at):
+def fake_score(reports, searches, started_at, **road):
     return [5, 5, 47, 25, 18] if any(s["checked_count"] == 0 for s in searches) else [3, 3, 30, 53, 11]
 
 
 @pytest.fixture(autouse=True)
 def made_up_tools(monkeypatch):
-    monkeypatch.setattr(main, "read_message", lambda text, started: {**DETAILS, "last_time": None})
+    monkeypatch.setattr(main, "read_message", lambda text, started, sent, places: {**DETAILS, "last_time": None})
     monkeypatch.setattr(main, "score_road", fake_score)
-    monkeypatch.setattr(main, "check_report", lambda reports, s, t: next((r["id"] for r in reports if not r["checked"]), None))
+    monkeypatch.setattr(main, "check_report", lambda reports, s, t, **road: next((r["id"] for r in reports if not r["checked"]), None))
     monkeypatch.setattr(main, "check_video", lambda path, view: 0 if "empty" in path else 3)
 
 
@@ -44,7 +44,7 @@ def test_the_whole_story_moves_from_part_4_to_part_3():
 
 
 def test_an_answer_fills_in_the_missing_time(monkeypatch):
-    monkeypatch.setattr(main, "read_message", lambda text, t: {**DETAILS, "last_time": DETAILS["last_time"] if "2:10" in text else None})
+    monkeypatch.setattr(main, "read_message", lambda text, t, sent, places: {**DETAILS, "last_time": DETAILS["last_time"] if "2:10" in text else None})
     store = world({"message": "hello"})
     agent = Agent(store)
     agent.run_once()
@@ -129,7 +129,7 @@ def test_it_waits_when_enough_people_were_seen():
 def test_you_can_type_any_message_and_make_every_choice(monkeypatch):
     heard = []
 
-    def read(text, started):
+    def read(text, started, sent, places):
         heard.append(text)
         return {**dict.fromkeys(DETAILS), "people": "Ali", "people_count": 1, "last_km": 10}
 
@@ -154,18 +154,22 @@ def test_a_suggested_merge_still_counts_as_missing_until_ayesha_confirms_it():
     assert tools_used(store)[-1] == "stop"
 
 
-def test_it_leaves_a_confirmed_report_alone():
+def test_it_does_not_change_a_confirmed_report_but_tells_ayesha_what_the_family_wrote(monkeypatch):
+    monkeypatch.setattr(main, "read_message", lambda text, t, sent, places: {**DETAILS})
     store = world({"message": "hello", "people": "Ali", "checked": True})
     store.add("questions", {"report_id": "reports-1", "question": "When?", "answer": "2:10"})
     Agent(store).run_once()
-    assert tools_used(store) == [] and store.tables["reports"][0]["last_time"] is None
+    assert store.tables["reports"][0]["last_time"] is None
+    assert ["last contact 2:10 pm" in s["summary"] for s in store.tables["agent_steps"]] == [True]
+    Agent(store).run_once()  # after a restart it does not say it again
+    assert len(store.tables["agent_steps"]) == 1
 
 
 def test_a_waiting_suggestion_follows_the_scores_but_not_over_ayeshas_choice(monkeypatch):
     store = world({**COMPLETE, "checked": True})
     agent = Agent(store)
     agent.run_once()
-    monkeypatch.setattr(main, "score_road", lambda *a: [4, 86, 4, 3, 3])
+    monkeypatch.setattr(main, "score_road", lambda *a, **road: [4, 86, 4, 3, 3])
     agent.run_once()
     assert [s["part_number"] for s in store.tables["searches"]] == [2]
     store.tables["searches"][0]["part_number"] = 5  # Ayesha knows better

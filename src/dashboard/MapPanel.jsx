@@ -4,7 +4,7 @@ import Icon from './Icons'
 import Road, { fitRoad } from './Road'
 import { smooth } from './smooth'
 
-const LAYERS = {
+export const LAYERS = {
   satellite: {
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics',

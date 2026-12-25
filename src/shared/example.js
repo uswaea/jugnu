@@ -2,7 +2,8 @@
 // Build your screen with this first. Swap it for Supabase when your screen works.
 // null = nobody knows yet. Never show null as 0.
 
-export const incident = { id: 'incident-1', name: 'Naran to Babusar flood', started_at: '2026-08-10T16:00:00+05:00', state: 'active' }
+export const incident = { id: 'incident-1', name: 'Naran to Babusar flood', started_at: '2026-08-10T16:00:00+05:00', state: 'active',
+  places: [{ name: 'Naran', km: 0 }, { name: 'Batakundi', km: 18 }, { name: 'Jalkhad', km: 42 }, { name: 'Lulusar', km: 54 }, { name: 'Babusar Top', km: 70 }] }
 
 // Scores after an empty search of part 4. Use them to test that the colours change.
 export const scoresAfterEmptySearch = [5, 5, 47, 25, 18]

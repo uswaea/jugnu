@@ -81,6 +81,16 @@ Without this, the app uses made-up data. In a [Supabase](https://supabase.com) p
 
 Then copy `.env.example` to `.env` and fill it in. The laptop that runs the agent also needs `agent/.env`.
 
+### Add another road
+
+1. In the control room, press **New flood**.
+2. Press the map where the flooded road starts, then where it ends. Jugnu finds the road and cuts it into 5 parts.
+3. Check the names, the time it flooded and the places on the road. Families will name these places.
+4. Press **Start this flood**. A running agent starts to watch it by itself, and keeps watching the other floods.
+
+Choose a mountain road of 2 to 200 km. The driving speeds in `agent/tools/score_road.py` are our own guesses for mountain roads.
+The road and the places come from OpenStreetMap, so this step needs the internet.
+
 ## Team
 
 **Aura(t)**, HackX 2026

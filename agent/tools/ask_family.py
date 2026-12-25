@@ -50,6 +50,20 @@ def ask_family(report: dict) -> str | None:
     return QUESTIONS[language(report.get("message"))][missing]
 
 
+# The family's chat (src/public/familyText.js) writes this when they pressed "I do not know".
+NOT_KNOWN = r"^(?:{}):\s*(?:unknown|معلوم نہیں)\s*$"
+SAID_NOT_KNOWN = {
+    "time": re.compile(NOT_KNOWN.format("last contact|آخری رابطہ"), re.I | re.M),
+    "place": re.compile(NOT_KNOWN.format("place|جگہ"), re.I | re.M),
+}
+
+
+def family_does_not_know(report: dict) -> bool:
+    """True if the family already said that they do not know the missing detail. Do not ask them again: call them."""
+    missing = "time" if not report.get("last_time") else "place"
+    return bool(SAID_NOT_KNOWN[missing].search(report.get("message") or ""))
+
+
 def language(message: str | None) -> str:
     """"urdu", "roman urdu" or "english". When it is not clear, English."""
     words = re.findall(r"[^\W\d_]+", (message or "").lower())

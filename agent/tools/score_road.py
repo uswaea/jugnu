@@ -8,6 +8,14 @@ It works for any road. No place names are written here: they come from the calle
 import re
 from datetime import datetime
 
+# km/h on a mountain road, for people who were not in a car. Our own guesses, like the car's 15 to 35.
+SPEEDS = {"on foot": (2, 5), "by bus": (10, 30), "by motorbike": (15, 40)}
+WORDS = {
+    "on foot": r"foot|walk|walking|walked|hiking|paidal|پیدل",
+    "by bus": r"bus|buses|coaster|minibus|بس|کوسٹر",
+    "by motorbike": r"bike|motorbike|motorcycle|moto|بائیک|موٹر ?سائیکل",
+}
+
 # Used only when no road is given: 5 parts of 14 km. The same fields as the road_parts table.
 EXAMPLE_ROAD = [{"number": n, "start_km": 14 * (n - 1), "end_km": 14 * n} for n in range(1, 6)]
 
@@ -20,7 +28,7 @@ def score_road(
     road_parts: list[dict] = EXAMPLE_ROAD,  # any number of parts, of any length, that follow each other
     road_from: str | None = None,           # the place at the first km, to understand a report's direction
     road_to: str | None = None,             # the place at the last km
-    speed_min: float = 15,                  # km/h, for a car
+    speed_min: float = 15,                  # km/h, for a car, or when nobody knows. SPEEDS has the others
     speed_max: float = 35,
     shared: float = 0.15,                   # split equally, because a report can be wrong: 3 points for each of 5 parts
     missed: float = 0.3,                    # chance that a search sees nobody although they are there
@@ -57,7 +65,8 @@ def score_road(
         hours = max(0.0, (_time(started_at) - _time(r["last_time"])).total_seconds() / 3600)
         start = float(r["last_km"])
         ways = _ways(start, r.get("direction"), parts, road_from, road_to)
-        chances = [_chances(start, hours, back, parts, speed_min, speed_max) for back in ways]
+        slow, fast = SPEEDS.get(travel(r.get("vehicle")), (speed_min, speed_max))
+        chances = [_chances(start, hours, back, parts, slow, fast) for back in ways]
         scores = [shared / count + (1 - shared) * sum(part) / len(ways) for part in zip(*chances)]
         groups.append((after_searches(scores), r.get("people_count") or 1))
 
@@ -65,6 +74,14 @@ def score_road(
         return after_searches([1 / count] * count)
     people = sum(n for _, n in groups)
     return [sum(scores[i] * n for scores, n in groups) / people for i in range(count)]
+
+
+def travel(vehicle: str | None) -> str:
+    """How they were travelling: "on foot", "by bus", "by motorbike", or "by car" for everything else."""
+    for way, words in WORDS.items():
+        if re.search(rf"\b(?:{words})\b", vehicle or "", re.I):
+            return way
+    return "by car"
 
 
 def _one_for_each_group(reports: list[dict]) -> list[dict]:

@@ -118,6 +118,10 @@
   .stage-title :is(h2, p) { width: fit-content; }
   .stage-title h2 { font-size: 1.375rem; line-height: 1.3; font-weight: 450; letter-spacing: .02em; text-transform: uppercase; text-wrap: balance; }
   .stage-title p { margin-top: 2px; font-size: .875rem; color: var(--ink-soft); }
+  .stage-title p[role='alert'], .stage-title .elsewhere button { color: var(--gold); }
+  .stage-title button { min-height: 28px; padding: 0 6px; border: 0; background: none; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-align: start; }
+  .stage-title .elsewhere button { margin-left: -6px; }
+  .stage-title select { max-width: 100%; min-height: 40px; padding: 0 8px; border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); color: var(--ink); font: inherit; letter-spacing: inherit; text-transform: inherit; text-overflow: ellipsis; }
 
   .frame { position: relative; z-index: 2; flex: 1; min-height: 0; border: 1px solid var(--line); border-radius: var(--round); background: var(--page); }
   .frame::after {
@@ -179,6 +183,9 @@
   .search-buttons button { flex: 1; min-height: 44px; padding: 0 20px; border: 1px solid var(--edge); border-radius: 10px; background: none; white-space: nowrap; }
   .search-buttons button:hover { background: var(--raised); }
   .search-buttons .segmented { width: 230px; }
+  /* More choices than fit beside the text, so they take two rows */
+  .search-buttons.two-rows { flex-wrap: wrap; justify-content: flex-end; max-width: 390px; }
+  .search-buttons.two-rows .segmented { flex: 1 1 170px; width: auto; }
   .search-buttons .segmented button { min-height: 36px; padding: 0; border: 0; border-radius: 7px; }
   .search button:disabled { opacity: .55; cursor: default; }
   .search-buttons label { display: flex; align-items: center; gap: 10px; margin-inline: 6px; font-size: .875rem; color: var(--ink-soft); white-space: nowrap; }
@@ -227,7 +234,8 @@
 
   /* New private link */
   .link-button { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 40px; min-height: 40px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); color: var(--ink); font-size: .875rem; white-space: nowrap; }
-  .link-button:hover { background: #211d26; }
+  .link-button:hover:enabled { background: #211d26; }
+  .link-button:disabled { opacity: .55; cursor: default; }
   .new-link { width: min(440px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--edge); border-radius: var(--round); background: var(--panel); color: var(--ink); }
   .new-link::backdrop { background: #0a070dcc; }
   .new-link header { display: flex; justify-content: space-between; align-items: center; padding: 14px 12px 14px 20px; border-bottom: 1px solid var(--line); }
@@ -351,7 +359,7 @@
     .side { width: auto; padding: 0 16px 24px; }
     .side > .segmented { margin: 0 0 16px; }
     .link-button { padding: 0; }
-    .link-button span { display: none; }
+    .link-button span, .brand h1 { display: none; }
     .top { gap: 8px; padding: 0 12px; }
     .panel-scroll, .decision { overflow: visible; max-height: none; }
   }

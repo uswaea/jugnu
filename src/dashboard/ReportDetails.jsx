@@ -27,7 +27,7 @@ const FIELDS = [
 ]
 
 function ReportCard({ report: r }) {
-  const { questions } = useJugnu()
+  const { questions, reports } = useJugnu()
   const [editing, setEditing] = useState(false)
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
@@ -56,6 +56,8 @@ function ReportCard({ report: r }) {
   // The road score cannot use a report without these two.
   const needed = [r.last_time == null && 'the time of the last contact', r.last_km == null && 'the km'].filter(Boolean).join(' and ')
   const asked = questions.filter((q) => q.report_id === r.id)
+  // The agent thinks these are the same people. Confirmed merges them, so there must be a way to say no first.
+  const copyOf = missing && !r.checked && reports.find((other) => other.id === r.same_as)
 
   return (
     <aside className="panel report-card" aria-label="Open report">
@@ -99,6 +101,12 @@ function ReportCard({ report: r }) {
               <h3>Call this family</h3>
             </>
           )}
+          {copyOf && (
+            <div className="maybe-same">
+              <p>Maybe the same people as <b dir="auto">{copyOf.people || 'a report with no name yet'}</b>{copyOf.vehicle && <> in <span dir="auto">{copyOf.vehicle}</span></>}. Confirmed will count them once.</p>
+              <button disabled={busy} onClick={() => store({ same_as: null })}>Not the same people</button>
+            </div>
+          )}
           {r.phone && <p>Phone: <a href={`tel:${r.phone.replace(/[^+\d]/g, '')}`}>{r.phone}</a></p>}
           {missing && needed && <p className="warn">The road score cannot use this report without {needed}.</p>}
           {problem && <p className="warn" role="alert">{problem}</p>}
@@ -114,7 +122,7 @@ function ReportCard({ report: r }) {
 }
 
 // A time input has no time zone, so it uses the one of this computer. Supabase gets the exact moment.
-const toInput = (field, value) => {
+export const toInput = (field, value) => {
   if (value == null) return ''
   if (field !== 'last_time') return String(value)
   const time = new Date(value)
@@ -127,7 +135,8 @@ const toValue = (field, text) => {
 }
 
 function DetailsForm({ report, busy, problem, onSave, onClose }) {
-  const { road_parts } = useJugnu()
+  const { road_parts, incident } = useJugnu()
+  const places = incident?.places ?? []
   const [before] = useState(() => Object.fromEntries(FIELDS.map(([, field]) => [field, toInput(field, report[field])])))
   const [form, setForm] = useState(before)
   const limits = {
@@ -148,7 +157,16 @@ function DetailsForm({ report, busy, problem, onSave, onClose }) {
       {FIELDS.map(([, field, label, , input]) => (
         <label key={field}>
           <span>{label}</span>
-          <input dir="auto" autoComplete="off" {...input} {...limits[field]} value={form[field]} onChange={(e) => setForm({ ...form, [field]: e.target.value })} />
+          {field === 'direction' && places.length > 1 ? (
+            // The road score only knows its two ends, so choose one
+            <select value={form[field]} onChange={(e) => setForm({ ...form, [field]: e.target.value })}>
+              <option value="">Not known</option>
+              {[...new Set([places[0].name, places.at(-1).name, before[field]].filter(Boolean))].map((name) => <option key={name}>{name}</option>)}
+            </select>
+          ) : (
+            <input dir="auto" autoComplete="off" {...input} {...limits[field]} value={form[field]} onChange={(e) => setForm({ ...form, [field]: e.target.value })} />
+          )}
+          {field === 'last_km' && places.length > 0 && <small className="soft">{places.map((p) => `${p.name} ${p.km}`).join(', ')}</small>}
         </label>
       ))}
       <p className="soft">Leave a box empty if nobody knows.</p>

@@ -6,6 +6,9 @@ create table public.incidents (
   name text not null,
   started_at timestamptz not null default now(),         -- when the road flooded
   state text not null default 'active' check (state in ('active', 'closed')),
+  places jsonb not null default '[]' check (jsonb_typeof(places) = 'array'),
+                                                         -- [{"name": "Naran", "km": 0}, ...] from the start of the road
+                                                         -- to its end. Families name them. Empty: the example road
   created_at timestamptz not null default now()
 );
 
@@ -185,6 +188,58 @@ begin
 end $$;
 create trigger protect_search before insert or update on public.searches
   for each row execute function public.protect_search();
+
+-- NEW FLOOD: the control room draws the road. The flood and its 5 parts are saved together, or not at all.
+create function public.start_flood(flood_name text, flooded_at timestamptz, road_places jsonb, parts jsonb) returns uuid
+language plpgsql set search_path = '' as $$
+declare
+  flood uuid;
+  good int;
+begin
+  if coalesce(trim(flood_name), '') = '' then raise exception 'The flood needs a name.'; end if;
+  if flooded_at is null or flooded_at > now() + interval '10 minutes' then
+    raise exception 'The flood needs a start time that is not in the future.';
+  end if;
+  select count(distinct lower(trim(p ->> 'name'))) into good from jsonb_array_elements(road_places) p
+  where trim(p ->> 'name') <> '' and (p ->> 'km')::numeric >= 0;
+  if good < 2 or good <> jsonb_array_length(road_places) then
+    raise exception 'The road needs a start and an end, and every place needs its own name and km.';
+  end if;
+  if jsonb_array_length(parts) is distinct from 5 then raise exception 'The road needs 5 parts.'; end if;
+
+  insert into public.incidents (name, started_at, places) values (trim(flood_name), flooded_at, road_places) returning id into flood;
+  insert into public.road_parts (incident_id, number, start_km, end_km, line)
+  select flood, n, (p ->> 'start_km')::numeric, (p ->> 'end_km')::numeric, p -> 'line'
+  from jsonb_array_elements(parts) with ordinality as part(p, n);
+  return flood;
+end $$;
+revoke execute on function public.start_flood(text, timestamptz, jsonb, jsonb) from public, anon, service_role;
+grant execute on function public.start_flood(text, timestamptz, jsonb, jsonb) to authenticated;
+
+-- CLOSING A FLOOD: never while someone is missing. Closing hides its list, and the agent stops watching it.
+create function public.protect_incident() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if exists (select 1 from public.reports r where r.incident_id = new.id and r.state in ('open', 'seen')
+             and (r.message is not null or r.people is not null or r.people_count is not null)) then
+    raise exception 'People are still missing on this road, so it cannot be closed.';
+  end if;
+  return new;
+end $$;
+create trigger protect_incident before update of state on public.incidents
+  for each row when (old.state = 'active' and new.state = 'closed') execute function public.protect_incident();
+
+-- A family can still use a link after the flood was closed. Then it opens again, so nobody is missed.
+create function public.reopen_incident() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  -- Wait here if someone is closing it right now. Without this, both could miss each other.
+  perform 1 from public.incidents where id = new.incident_id for update;
+  update public.incidents set state = 'active' where id = new.incident_id and state = 'closed';
+  return null;
+end $$;
+create trigger reopen_incident after insert or update of message on public.reports
+  for each row when (new.message is not null) execute function public.reopen_incident();
 
 -- THE FAMILY PAGE
 -- It only ever calls these three functions with the code from the private link.

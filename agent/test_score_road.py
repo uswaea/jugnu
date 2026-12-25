@@ -52,3 +52,11 @@ def test_scores_add_up_to_100_and_no_part_is_zero():
 
 def test_no_checked_reports_means_every_part_is_equal():
     assert rounded([], []) == [20, 20, 20, 20, 20]
+
+
+def test_people_on_foot_are_closer_than_people_in_a_car():
+    for walking in ("on foot", "walking", "paidal", "پیدل"):
+        assert rounded([report(vehicle=walking)], []) == [88, 3, 3, 3, 3]
+    assert rounded([report(vehicle="Bus")], []) != rounded([report()], []) != rounded([report(vehicle="red motorbike")], [])
+    for car in (None, "White Corolla", "blue Hiace", "Jeep"):
+        assert rounded([report(vehicle=car)], []) == [3, 3, 30, 53, 11]

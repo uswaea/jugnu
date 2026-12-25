@@ -25,11 +25,27 @@ declare
   ayesha text := '{"sub": "00000000-0000-0000-0000-00000000000a", "role": "authenticated", "email": "ayesha@test", "app_metadata": {"control_room": true}}';
   stranger text := '{"sub": "00000000-0000-0000-0000-00000000000b", "role": "authenticated", "email": "stranger@test", "user_metadata": {"control_room": true}}';
   i uuid; main uuid; twin uuid; s uuid; n int; code text;
+  places text := '[{"name": "Bahrain", "km": 0}, {"name": "Kalam", "km": 35}]';
+  parts text := (select jsonb_agg(jsonb_build_object('start_km', k * 7, 'end_km', k * 7 + 7, 'line', '[]'::jsonb)) from generate_series(0, 4) k);
+  start text := 'select public.start_flood(%L, %L, %L, %L)';
 begin
-  -- AYESHA marks the road and makes two private links
+  -- Only AYESHA starts a flood, and only with a whole road
+  perform pg_temp.act_as('anon', '{"role": "anon"}');
+  perform pg_temp.refuse('the public cannot start a flood', 'permission denied', format(start, 'Rules check', now(), places, parts));
+  perform pg_temp.act_as('service_role', '{"role": "service_role"}');
+  perform pg_temp.refuse('the agent cannot start a flood', 'permission denied', format(start, 'Rules check', now(), places, parts));
+  perform pg_temp.act_as('authenticated', stranger);
+  perform pg_temp.refuse('a stranger cannot start a flood', 'row-level security', format(start, 'Rules check', now(), places, parts));
   perform pg_temp.act_as('authenticated', ayesha);
-  insert into public.incidents (name) values ('Rules check') returning id into i;
-  insert into public.road_parts (incident_id, number, start_km, end_km, line) select i, k, (k - 1) * 14, k * 14, '[]' from generate_series(1, 5) k;
+  perform pg_temp.refuse('a road has 5 parts', '5 parts', format(start, 'Rules check', now(), places, '[]'));
+  perform pg_temp.refuse('a road has two ends', 'start and an end', format(start, 'Rules check', now(), '[{"name": "Kalam", "km": 0}]', parts));
+  perform pg_temp.refuse('two places have two names', 'own name', format(start, 'Rules check', now(), '[{"name": "Kalam", "km": 0}, {"name": "kalam ", "km": 9}]', parts));
+  perform pg_temp.refuse('a flood has already started', 'future', format(start, 'Rules check', now() + interval '1 day', places, parts));
+
+  -- AYESHA marks the road and makes two private links
+  i := public.start_flood(' Rules check ', now() - interval '1 hour', places::jsonb, parts::jsonb);
+  perform pg_temp.confirm('a new flood is active and has its 5 parts in order', (select name = 'Rules check' and state = 'active' and jsonb_array_length(incidents.places) = 2 from public.incidents where id = i)
+    and (select array_agg(end_km order by number) = array[7, 14, 21, 28, 35]::numeric[] and min(score) = 20 from public.road_parts where incident_id = i));
   insert into public.reports (incident_id, phone) values (i, '1') returning id, private_code into main, code;
   insert into public.reports (incident_id, phone) values (i, '2') returning id into twin;
 
@@ -40,6 +56,8 @@ begin
   perform pg_temp.confirm('a wrong link opens nothing', public.family_open('wrong') = '{"ok": false}');
   perform pg_temp.confirm('a family can send a message', public.family_send(code, ' Hamza left Naran '));
   perform pg_temp.confirm('one link holds one message', not public.family_send(code, 'again'));
+  perform pg_temp.act_as('authenticated', ayesha);
+  perform pg_temp.refuse('a flood with missing people cannot be closed', 'still missing', format('update public.incidents set state = ''closed'' where id = %L', i));
 
   -- A STRANGER who signs up sees nothing and changes nothing
   perform pg_temp.act_as('authenticated', stranger);
@@ -98,6 +116,16 @@ begin
   perform pg_temp.confirm('a merged report closes with its main report', (select state = 'found' from public.reports where id = twin));
   perform pg_temp.act_as('anon', '{"role": "anon"}');
   perform pg_temp.confirm('the private link closes when the group is found', public.family_open(code) = '{"ok": false}');
+
+  -- AYESHA closes the flood when nobody is missing. A family that writes later opens it again
+  perform pg_temp.act_as('authenticated', ayesha);
+  insert into public.reports (incident_id, phone) values (i, '3') returning private_code into code;
+  update public.incidents set state = 'closed' where id = i;
+  perform pg_temp.confirm('a flood closes when nobody is missing', (select state = 'closed' from public.incidents where id = i));
+  perform pg_temp.act_as('anon', '{"role": "anon"}');
+  perform pg_temp.confirm('a late family can still write', public.family_send(code, 'My brother left Kalam'));
+  perform pg_temp.act_as('authenticated', ayesha);
+  perform pg_temp.confirm('a late message opens the flood again', (select state = 'active' from public.incidents where id = i));
 
   raise exception using errcode = 'JUGOK';  -- undo everything above
 exception when sqlstate 'JUGOK' then

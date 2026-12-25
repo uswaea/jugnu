@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { add } from '../shared/useJugnu'
+import { add, useJugnu } from '../shared/useJugnu'
 import Icon from './Icons'
 import { useAction } from './useSave'
 
@@ -8,6 +8,7 @@ const smsFor = (code) =>
 
 // Someone calls: type their phone number, and get the SMS with their own private link.
 export default function NewLink({ onClose }) {
+  const { incident } = useJugnu()
   const { busy, problem, run } = useAction()
   const [phone, setPhone] = useState('')
   const [sms, setSms] = useState('')
@@ -46,6 +47,7 @@ export default function NewLink({ onClose }) {
       </header>
       {!sms ? (
         <form onSubmit={create}>
+          <p>For people missing in the {incident.name}</p>
           <label htmlFor="caller">Caller&rsquo;s phone number</label>
           <input id="caller" ref={number} type="tel" autoComplete="off" required maxLength={20} pattern="\+?[0-9 \-]{7,19}" title="Numbers only, such as 0300 1234567" placeholder="0300 1234567" value={phone} onChange={(e) => setPhone(e.target.value)} />
           {problem && <p role="alert">{problem}</p>}

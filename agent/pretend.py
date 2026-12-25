@@ -4,10 +4,11 @@
     python -m agent.main --pretend   a fixed script plays both, to check quickly that everything still works.
                                      It uses saved answers, so it needs no internet and no Gemini questions
 """
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from agent.main import Agent
+from agent.road import NARAN
 
 VIDEOS = Path(__file__).resolve().parents[1] / "public" / "videos"
 MESSAGE = "My brother Hamza left Naran in a white Corolla with two friends. They were going to Chilas."
@@ -26,7 +27,7 @@ NEW_ROWS = {
 AGENT_CAN_CHANGE = {
     "reports": {"people", "people_count", "vehicle", "last_place", "last_km", "last_time", "direction", "same_as",
                 "needs_check"},
-    "searches": {"part_number", "reason", "view", "ai_count"},
+    "searches": {"part_number", "reason", "view", "ai_count"},  # the part and view only before a person approves
 }
 
 
@@ -35,20 +36,28 @@ class PretendStore:
 
     incident_id, started_at = "incident-1", "2026-08-10T16:00:00+05:00"
 
-    def __init__(self):
+    def __init__(self, clock=lambda: datetime.now(timezone.utc), places=NARAN):
+        self.clock = clock
+        self.incident = {"id": self.incident_id, "started_at": self.started_at, "places": places}
+        self.part_km = places[-1]["km"] / 5
         self.tables = {name: [] for name in NEW_ROWS}
         self.scores = [20.0] * 5
 
     def load(self):
         copy = {name: [dict(row) for row in rows] for name, rows in self.tables.items()}
-        steps = copy.pop("agent_steps")
-        return {**copy, "incident": {"id": self.incident_id, "started_at": self.started_at},
-                "road_parts": [{"number": n, "score": s} for n, s in enumerate(self.scores, 1)],
+        copy["steps"] = steps = copy.pop("agent_steps")
+        return {**copy, "incident": self.incident,
+                "road_parts": [{"number": n, "score": s, "start_km": self.part_km * (n - 1), "end_km": self.part_km * n}
+                               for n, s in enumerate(self.scores, 1)],
                 "last_tool": steps[-1]["tool"] if steps else None}
 
     def add(self, table, row):
         rows = self.tables[table]
-        rows.append({"id": f"{table}-{len(rows) + 1}", **NEW_ROWS[table], **row})
+        if table == "questions" and any(q["report_id"] == row["report_id"] and not q["answer"] for q in rows):
+            raise ValueError("A family gets one open question at a time.")
+        if table == "searches" and row.get("state", "suggested") == "suggested" and any(s["state"] == "suggested" for s in rows):
+            raise ValueError("One suggestion waits at a time.")
+        rows.append({"id": f"{table}-{len(rows) + 1}", **NEW_ROWS[table], "created_at": self.clock().isoformat(), **row})
 
     def update(self, table, row_id, changes):
         row = next(row for row in self.tables[table] if row["id"] == row_id)
@@ -56,6 +65,12 @@ class PretendStore:
             raise PermissionError(f"permission denied: the agent cannot change {not_allowed} in {table}")
         if table == "reports" and row["checked"] and changes.keys() - {"needs_check"}:
             raise PermissionError("A person confirmed this report, so only a person can change it.")
+        if table == "reports" and changes.get("same_as"):
+            other = next(r for r in self.tables["reports"] if r["id"] == changes["same_as"])
+            if other is row or other["same_as"] or any(r["same_as"] == row_id for r in self.tables["reports"]):
+                raise ValueError("Merge into the main report. It cannot be merged into another one.")
+        if table == "searches" and row["state"] != "suggested" and changes.keys() & {"part_number", "view"}:
+            raise PermissionError("This search is already approved. Suggest a new one instead.")
         row.update(changes)
 
     def save_scores(self, scores):
@@ -70,10 +85,10 @@ class PretendStore:
         return str(VIDEOS / path)
 
 
-def saved_answers(text, started_at):
+def saved_answers(text, started_at, sent=None, places=NARAN):
     """What Gemini understands from the script below. Only for --pretend."""
     return {"people": "Hamza and 2 friends", "people_count": 3, "vehicle": "White Corolla", "last_place": "Naran",
-            "last_km": 0, "last_time": "2026-08-10T14:10:00+05:00" if "2:10" in text else None, "direction": "Babusar"}
+            "last_km": 0, "last_time": "2026-08-10T14:10:00+05:00" if "2:10" in text else None, "direction": "Babusar Top"}
 
 
 def people_do_the_next_thing(store):
@@ -193,10 +208,10 @@ def you_do_the_next_thing(store, ask=input):
     return None
 
 
-def tell_the_story(store=None, next_thing=people_do_the_next_thing, reader=None):
+def tell_the_story(store=None, next_thing=people_do_the_next_thing, reader=None, chooser=None):
     store = store or PretendStore()
     store.add("reports", {"phone": "0300 0000000"})
-    agent = Agent(store, reader=reader)
+    agent = Agent(store, reader=reader, chooser=chooser)
     agent.run_once()
     while said := next_thing(store):
         print(said)

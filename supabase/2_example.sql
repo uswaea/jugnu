@@ -2,8 +2,15 @@
 -- Run it again at any time to reset the demo: it deletes only this example.
 delete from public.incidents where id = '11111111-1111-1111-1111-111111111111';
 
-insert into public.incidents (id, name, started_at) values
-  ('11111111-1111-1111-1111-111111111111', 'Naran to Babusar flood', '2026-08-10 16:00+05');
+-- "also" is what families call the two ends of the road, and towns further that way.
+insert into public.incidents (id, name, started_at, places) values
+  ('11111111-1111-1111-1111-111111111111', 'Naran to Babusar flood', '2026-08-10 16:00+05', '[
+    {"name": "Naran", "km": 0, "also": ["Kaghan", "Balakot", "Mansehra", "Abbottabad", "Islamabad", "Rawalpindi", "Lahore", "ناران", "کاغان", "بالاکوٹ", "مانسہرہ", "اسلام آباد", "لاہور"]},
+    {"name": "Batakundi", "km": 18},
+    {"name": "Jalkhad", "km": 42},
+    {"name": "Lulusar", "km": 54},
+    {"name": "Babusar Top", "km": 70, "also": ["Babusar", "Chilas", "Gilgit", "Hunza", "Skardu", "بابوسر", "چلاس", "گلگت", "ہنزہ", "سکردو"]}
+  ]');
 
 -- Road line: OpenStreetMap contributors, cut into 5 equal parts.
 insert into public.road_parts (incident_id, number, start_km, end_km, line) values
