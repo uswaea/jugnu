@@ -6,7 +6,8 @@
 //   await startFlood({ name, started_at, places, parts })  a new flood with its road, and show it
 //   await openFlood(id)                                    show another flood
 //
-// Several roads can flood at once. floods is every active one: { id, name, state, needsYou }.
+// A flood here is any incident on a road, such as a landslide. The screens say incident.
+// Several can happen at once. floods is every active one: { id, name, state, needsYou }.
 // The rest is only the flood on the screen.
 //
 // With a .env file this is Supabase, and every change by anyone shows up without a refresh.

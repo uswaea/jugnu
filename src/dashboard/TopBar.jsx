@@ -23,7 +23,7 @@ export default function TopBar({ reports, listOpen, onToggleList, onNewFlood, on
         </div>
       </dl>
       {onReset && <button className="link-button quiet" aria-label="Reset demo" onClick={onReset}><Icon name="reset" size={18} /><span>Reset demo</span></button>}
-      <button className="link-button" aria-label="New flood" onClick={onNewFlood}><Icon name="flood" size={18} /><span>New flood</span></button>
+      <button className="link-button" aria-label="New incident area" onClick={onNewFlood}><Icon name="pin" size={18} /><span>New incident area</span></button>
       <button className="link-button" aria-label="New private link" disabled={!onNewLink} onClick={onNewLink}><Icon name="link" size={18} /><span>New private link</span></button>
     </header>
   )

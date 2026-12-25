@@ -20,7 +20,7 @@ export default function Stage({ incident, floods, canClose, parts, reports, sear
   return (
     <main className="stage">
       <header className="stage-head">
-        <span className="tile"><Icon name="flood" size={24} /></span>
+        <span className="tile"><Icon name="pin" size={24} /></span>
         <FloodTitle key={incident?.id} incident={incident} floods={floods} canClose={canClose} />
         <div className="segmented" role="group" aria-label="View">
           {Object.entries(VIEWS).map(([key, label]) => (

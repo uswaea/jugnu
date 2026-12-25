@@ -11,7 +11,8 @@ import './NewFlood.css'
 const NO_PLACES = { start: null, end: null, between: [] }
 const problemOf = (error) => (error instanceof RoadProblem ? error.message : 'That did not work. Please try again.')
 
-// A road has flooded: press its start and its end on the map, check the names and the time, and Jugnu starts to watch it.
+// A flood, a landslide or anything else has closed a road: press the start and the end of the area on the map,
+// check the names and the time, and mark it. Then Jugnu starts to watch it.
 export default function NewFlood({ onClose }) {
   const dialog = useRef(null)
   const [open, setOpen] = useState(false)
@@ -48,7 +49,7 @@ export default function NewFlood({ onClose }) {
   return (
     <dialog ref={dialog} className="new-link new-flood" aria-labelledby="new-flood-title" onClose={onClose}>
       <header>
-        <h2 id="new-flood-title">New flood</h2>
+        <h2 id="new-flood-title">New incident area</h2>
         <button className="icon-button" aria-label="Close" onClick={() => dialog.current.close()}><Icon name="close" /></button>
       </header>
       <div className="new-flood-body">
@@ -73,7 +74,7 @@ export default function NewFlood({ onClose }) {
 }
 
 function nextStep(points, road) {
-  if (!points.length) return 'Press the map where the flooded road starts.'
+  if (!points.length) return 'Press the road on the map where the incident area starts.'
   if (points.length === 1) return 'Now press where it ends.'
   if (!road) return 'Finding the road...'
   return `${road.km} km, cut into 5 parts of ${(road.km / 5).toFixed(1)} km. Is it the wrong road? Press Undo, press a point on the right road, then press the end again.`
@@ -170,7 +171,7 @@ function FindPlace({ map }) {
   )
 }
 
-// The names of the road, and when it flooded. What is typed here wins over what the map service says later.
+// The names of the road, and when it happened. What is typed here wins over what the map service says later.
 function Details({ road, places, onDone }) {
   const { busy, problem, run } = useAction()
   const [typed, setTyped] = useState({}) // start, end, name and time, once they are typed
@@ -182,7 +183,7 @@ function Details({ road, places, onDone }) {
 
   const start = typed.start ?? places?.start?.name ?? ''
   const end = typed.end ?? places?.end?.name ?? ''
-  const name = typed.name ?? (start.trim() && end.trim() ? `${start.trim()} to ${end.trim()} flood` : '')
+  const name = typed.name ?? (start.trim() && end.trim() ? `${start.trim()} to ${end.trim()} incident` : '')
   const time = typed.time ?? now
   // A name that a person typed for an end, or added, can also be on the list that the map service found.
   const taken = (place) => [start, end, ...added.map((a) => a.name)].some((other) => same(other, place.name))
@@ -195,7 +196,7 @@ function Details({ road, places, onDone }) {
     setExtra({ name: '', km: '' })
   }
   const canAdd = extra.name.trim() && extra.km !== '' && Number(extra.km) >= 0 && Number(extra.km) <= road.km && !extraWrong
-  // Enter in the small boxes adds the place. It must not start the flood.
+  // Enter in the small boxes adds the place. It must not mark the area yet.
   const onEnter = (e) => {
     if (e.key !== 'Enter') return
     e.preventDefault()
@@ -219,8 +220,8 @@ function Details({ road, places, onDone }) {
         <label>Name of the start<input dir="auto" required maxLength={60} value={start} onChange={set('start')} /></label>
         <label>Name of the end<input dir="auto" required maxLength={60} value={end} onChange={set('end')} /></label>
       </div>
-      <label>Name of the flood<input dir="auto" required maxLength={100} value={name} onChange={set('name')} /></label>
-      <label>When did the road flood?<input type="datetime-local" required max={toInput('last_time', Date.now())} value={time} onChange={set('time')} /></label>
+      <label>Name of the incident<input dir="auto" required maxLength={100} value={name} onChange={set('name')} /></label>
+      <label>When did it happen?<input type="datetime-local" required max={toInput('last_time', Date.now())} value={time} onChange={set('time')} /></label>
 
       <fieldset>
         <legend>Places on the road</legend>
@@ -241,7 +242,7 @@ function Details({ road, places, onDone }) {
       </fieldset>
 
       {(wrong || problem) && <p role="alert">{wrong || problem}</p>}
-      <button className="main" disabled={busy || !places}>{places ? 'Start this flood' : 'Looking for places...'}</button>
+      <button className="main" disabled={busy || !places}>{places ? 'Mark the incident area' : 'Looking for places...'}</button>
     </form>
   )
 }

@@ -1,4 +1,4 @@
-// Finds a road for a new flood, and cuts it into 5 parts. Everything comes from OpenStreetMap, with free servers.
+// Finds the road of a new incident area, and cuts it into 5 parts. Everything comes from OpenStreetMap, with free servers.
 // They get only points on the map or a place to search for, never anything about a report.
 const ROUTES = ['https://router.project-osrm.org/route/v1/driving/', 'https://routing.openstreetmap.de/routed-car/route/v1/driving/']
 const PHOTON = ['https://photon.komoot.io/reverse']
@@ -49,7 +49,7 @@ export function makeRoad(line) {
   const km = distances(line)
   const total = km.at(-1)
   if (total < SHORTEST) throw new RoadProblem(`This road is shorter than ${SHORTEST} km. Press a point further away.`)
-  if (total > LONGEST) throw new RoadProblem(`This road is ${Math.round(total)} km long. Choose the flooded part, at most ${LONGEST} km.`)
+  if (total > LONGEST) throw new RoadProblem(`This road is ${Math.round(total)} km long. Choose only the incident area, at most ${LONGEST} km.`)
   const parts = Array.from({ length: PARTS }, (_, i) => {
     const [from, to] = [(total * i) / PARTS, (total * (i + 1)) / PARTS]
     const inside = line.filter((_, k) => km[k] > from && km[k] < to)

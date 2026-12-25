@@ -55,17 +55,17 @@ def why_there(reports: list[dict], started_at: str, road_parts: list[dict]) -> s
     if not reports:
         return ""
     r = max(reports, key=lambda r: r.get("people_count") or 1)
-    last, flood = _time(r["last_time"]), _time(started_at)
-    hours, km = (flood - last).total_seconds() / 3600, float(r["last_km"])
+    last, began = _time(r["last_time"]), _time(started_at)
+    hours, km = (began - last).total_seconds() / 3600, float(r["last_km"])
     who, place = r.get("people") or "They", r.get("last_place") or f"km {km:g}"
     if hours <= 0:
-        return f"{who}: last heard from at {place}, after the flood started."
+        return f"{who}: last heard from at {place}, after the incident started."
     how = travel(r.get("vehicle"))
     slow, fast = SPEEDS.get(how, CAR)
     start, end = min(float(p["start_km"]) for p in road_parts), max(float(p["end_km"]) for p in road_parts)
     if slow * hours > max(end - km, km - start):
-        return f"{who}: last heard from {hours:.0f} hours before the flood, so they may have left this road. Please check the time."
-    return f"{who}: last heard from at {place} at {_clock(last)}. {how.capitalize()}, that is {slow * hours:.0f} to {fast * hours:.0f} km by {_clock(flood)}."
+        return f"{who}: last heard from {hours:.0f} hours before the incident, so they may have left this road. Please check the time."
+    return f"{who}: last heard from at {place} at {_clock(last)}. {how.capitalize()}, that is {slow * hours:.0f} to {fast * hours:.0f} km by {_clock(began)}."
 
 
 def _clock(time) -> str:

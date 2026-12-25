@@ -15,7 +15,7 @@ from agent.gemini import ask_gemini
 
 MODEL = "gemini-3.5-flash-lite"  # the same light model as read_message
 
-GOAL = """You help a rescue control room after a flood closed a mountain road.
+GOAL = """You help a rescue control room after an incident, such as a flood or a landslide, on a mountain road.
 Your goal: find every missing person on this road, or ask a human when you cannot.
 Call exactly one tool: the one that helps the missing people most right now.
 

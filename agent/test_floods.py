@@ -68,7 +68,7 @@ def watching():
 def test_every_active_flood_is_watched(watching, capsys):
     watching.floods = ["a"]
     watching.watch.look()
-    watching.floods = ["a", "b"]  # Ayesha presses New flood. People are still missing in a
+    watching.floods = ["a", "b"]  # Ayesha marks a new incident area. People are still missing in a
     watching.watch.look(), watching.watch.look()
     assert watching.looks == ["a", "a", "b", "a", "b"]
     assert watching.made == ["a", "b"]  # one agent for each, so it remembers what it did
@@ -94,7 +94,7 @@ def test_a_problem_in_one_flood_does_not_stop_the_other(watching):
 
 def test_without_a_flood_it_says_so_once_and_waits(watching, capsys):
     watching.watch.look(), watching.watch.look()
-    assert capsys.readouterr().out.count("There is no active flood") == 1
+    assert capsys.readouterr().out.count("There is no active incident") == 1
     watching.floods = ["a"]
     watching.watch.look()
     assert watching.looks == ["a"]

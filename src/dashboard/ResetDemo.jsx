@@ -53,8 +53,8 @@ export default function ResetDemo({ incident, parts, reports, onShowReport, onCl
       <div className="reset">
         {done ? (
           <>
-            <p>The list is empty now. A running agent watches the new flood by itself.</p>
-            <p>Make new private links. An old link still belongs to the old flood, and opens it again if a family writes.</p>
+            <p>The list is empty now. A running agent watches the new copy by itself.</p>
+            <p>Make new private links. An old link still belongs to the old copy, and opens it again if a family writes.</p>
             <button className="main" autoFocus onClick={() => dialog.current.close()}>Close</button>
           </>
         ) : (

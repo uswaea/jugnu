@@ -11,7 +11,7 @@ Every 2 seconds it looks at what has changed, chooses the next tool, uses it, an
             If Gemini cannot answer, the first one on the list is done
     use     run the tool, save the result and write down the step
 When only a person can do the next thing (approve, add a video, check a count), it pauses.
-Every active flood has its own agent (Watch), with its own road from the control room (agent/road.py).
+Every active incident (the code calls it a flood) has its own agent (Watch), with its own road from the control room (agent/road.py).
 It never approves a search, confirms a report or checks its own count. Only Ayesha does.
 """
 import argparse
@@ -516,7 +516,7 @@ class Watch:
         """Let every agent do what it can. One flood's problem does not stop the others."""
         floods = {f["id"]: f["name"] for f in self.find_floods()}
         if not floods and self.agents != {}:
-            print("There is no active flood. Press New flood in the control room. I will wait for it.")
+            print("There is no active incident. Press New incident area in the control room. I will wait for it.")
         self.agents = self.agents or {}
         for gone in self.agents.keys() - floods.keys():
             print(f"Stopped watching {self.names[gone]}. It is closed.")

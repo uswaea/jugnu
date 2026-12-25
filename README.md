@@ -28,7 +28,7 @@ In a survey of those three districts, 530 households said they needed rescue. Of
 
 1. **Tell:** the family opens a private link and answers a short chat in Urdu, Roman Urdu or English. No app and no login.
 2. **Check:** AI fills in who is missing, their car, and the last place and time. An officer corrects it and presses Confirmed.
-3. **Score:** the road is split into 5 parts. Jugnu works out how far the car could have driven before the flood, and gives each part a percentage.
+3. **Score:** the road is split into 5 parts. Jugnu works out how far the car could have driven before the incident, and gives each part a percentage.
 4. **Approve:** Jugnu suggests the most likely part and gives the reason. Nothing is sent until the officer approves.
 5. **Search:** AI counts the people in the thermal drone video, and the officer checks the count.
 6. **Search again:** if nobody was seen, that part becomes less likely and Jugnu suggests the next one. No part ever drops to 0%.
@@ -62,7 +62,7 @@ On the validation images of the public [HIT-UAV dataset](https://github.com/suoj
 ## What comes next
 
 - Sending real SMS
-- Floods in towns and villages, not only along a road
+- Incidents in towns and villages, not only along a road
 - Before real use: agree how long data is kept, and use a paid AI plan that does not train on messages
 
 ## Run it on your computer
@@ -104,10 +104,10 @@ To run the tests: `python -m pytest agent`.
 
 ### Add another road
 
-1. In the control room, press **New flood**.
-2. Press the map where the flooded road starts, then where it ends. Jugnu finds the road and cuts it into 5 parts.
-3. Check the names, the time it flooded and the places on the road. Families will name these places.
-4. Press **Start this flood**. A running agent starts to watch it by itself, and keeps watching the other floods.
+1. In the control room, press **New incident area**. It can be a flood, a landslide or anything else that closed a road.
+2. Press the map where the area starts, then where it ends. Jugnu finds the road and cuts it into 5 parts.
+3. Check the names, the time it happened and the places on the road. Families will name these places.
+4. Press **Mark the incident area**. A running agent starts to watch it by itself, and keeps watching the others.
 
 Choose a mountain road of 2 to 200 km. The driving speeds in `agent/tools/score_road.py` are our own guesses for mountain roads.
 The road and the places come from OpenStreetMap, so this step needs the internet.

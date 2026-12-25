@@ -1,4 +1,4 @@
-"""The road of a flood. The agent knows no road by itself: the control room draws one with "New flood",
+"""The road of an incident. The agent knows no road by itself: the control room draws one with "New incident area",
 and its 5 parts (road_parts) and its places (incidents.places) come from the database.
 
 places goes from the start of the road to its end. Families name them, and the km tells us where that is:

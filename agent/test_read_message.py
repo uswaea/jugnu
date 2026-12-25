@@ -60,9 +60,24 @@ def test_5_hours_ago_counts_back_from_now_and_not_from_the_flood(gemini_says):
     assert gemini_says(**wrong, sent="2026-08-10T18:00:00+05:00")["last_time"] is None  # Gemini did the maths, so do not use it
 
 
-def test_a_time_before_the_flood_is_not_counted_from_now(gemini_says):
-    said = "sailab se 1 ghanta pehle"
+@pytest.mark.parametrize("incident", [
+    "sailab", "selab", "slide", "landslide", "zalzale", "zalzala", "toofan", "hadse", "haadsay", "mitti ke tode", "barfani tode", "dhamake",
+    "سیلاب", "زلزلے", "طوفان", "حادثے", "تودے", "لینڈ سلائیڈ"])
+def test_a_time_before_the_incident_is_not_counted_from_now(gemini_says, incident):
+    said = f"{incident} se 1 ghanta pehle"
+    # minutes_ago is what Gemini wrongly added for some of these
+    got = gemini_says(message=said, time_words=said, last_time="2026-08-10T15:00:00+05:00", minutes_ago=60, sent="2026-08-10T18:00:00+05:00")
+    assert got["last_time"] == "2026-08-10T15:00:00+05:00"
+
+
+@pytest.mark.parametrize("said", ["an hour before the flood", "1 hour before the earthquake", "an hour before the cloud burst", "an hour before the avalanche"])
+def test_before_the_incident_in_english(gemini_says, said):
     assert gemini_says(message=said, time_words=said, last_time="2026-08-10T15:00:00+05:00")["last_time"] == "2026-08-10T15:00:00+05:00"
+
+
+@pytest.mark.parametrize("said", ["mujh se 2 ghante pehle", "ab se 2 ghante pehle", "thoda 2 ghante pehle", "today, 2 hours ago", "2 hours ago"])
+def test_other_words_with_pehle_still_count_from_now(gemini_says, said):
+    assert gemini_says(message=said, time_words=said, minutes_ago=120, sent="2026-08-10T18:00:00+05:00")["last_time"] == "2026-08-10T16:00:00+05:00"
 
 
 @pytest.mark.parametrize("words", ["night", "last night", "subah", "kal raat", "in the evening", "رات", "کل شام کو"])
