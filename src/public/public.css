@@ -45,18 +45,63 @@
   .card small { display: block; margin-top: 12px; font-size: .875rem; color: var(--ink-soft); }
   .quiet { display: grid; place-items: center; min-height: 44px; margin: 8px 0 -8px; color: var(--ink-soft); font-size: .9375rem; }
 
-  /* Family page */
-  .hints { margin: 8px 0 0; padding-left: 20px; color: var(--ink-soft); }
-  .chat { display: grid; gap: 8px; margin: 16px 0; padding: 0; list-style: none; }
-  .chat li { justify-self: start; max-width: 88%; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--round); background: var(--page); white-space: pre-wrap; overflow-wrap: anywhere; }
-  .chat .mine { justify-self: end; background: var(--raised); }
-  .card .chat h2 { font-size: inherit; line-height: inherit; font-weight: 500; letter-spacing: 0; text-transform: none; }
-  .chat h2:focus { outline: none; }
-  /* On phones the mascot is small here, so the Send button is visible without scrolling */
-  @media (max-width: 899px) {
-    .screen:has(#family-text) .mascot { flex: none; min-height: 0; padding-bottom: 12px; }
-    .screen:has(#family-text) .mascot img { width: 64px; }
-    .screen:has(#family-text) .mascot::before { display: none; }
+  /* Family page. Phones: name, card, what happens. Laptops: name and what happens on the left, card on the right */
+  .family { gap: 16px; }
+  .family-head { display: flex; align-items: center; gap: 12px; color: var(--ink-soft); font-size: .9375rem; line-height: 1.35; }
+  .family-head .mascot { flex: none; min-height: 0; }
+  .family-head .mascot img { width: 52px; }
+  .family-head .mascot::before, .family-head .mascot svg { display: none; }
+  .family-name { font-size: 1.5rem; line-height: 1.1; font-weight: 700; letter-spacing: -.01em; color: var(--ink); }
+  .family .card h1 { font-weight: 550; letter-spacing: 0; text-transform: none; } /* capitals feel like shouting here */
+  /* The chat: only the messages scroll, so the text box is always in reach */
+  .family:has(.talk) { height: 100vh; height: 100dvh; min-height: 460px; }
+  .talk { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 16px; }
+  .chat { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .chat > :first-child { margin-top: auto; }
+  .chat .face { align-self: center; max-width: none; flex: 1 0 auto; display: grid; place-items: center; padding: 8px 0 12px; border: 0; background: none; }
+  .face .mascot { min-height: 0; }
+  .face .mascot img { width: clamp(96px, 20vh, 150px); }
+  .face .mascot::before { width: clamp(150px, 32vh, 240px); margin: -40px; }
+  .chat li { flex: none; align-self: flex-start; max-width: 88%; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--round) var(--round) var(--round) 4px; background: var(--page); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .chat .mine { align-self: flex-end; border-radius: var(--round) var(--round) 4px; background: #2a2530; }
+  .chat .asks { border-color: #f2a90059; }
+  .chat .dots { display: flex; gap: 5px; padding: 16px 14px; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-soft); }
+  .talk > .problem { min-height: 0; margin: 12px 0 0; color: var(--gold); }
+  .replies { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .replies button { min-height: 44px; padding: 6px 14px; border: 1px solid var(--edge); border-radius: 22px; background: none; font-size: .9375rem; font-weight: 500; touch-action: manipulation; }
+  .languages button { flex: 1; min-height: 56px; border-radius: 10px; font-size: 1.0625rem; }
+  .replies button:hover, .replies button:active { background: var(--raised); }
+  .replies button:disabled { opacity: .6; }
+  .write { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px; margin-top: 12px; }
+  .write textarea { width: 100%; min-height: 52px; max-height: 132px; padding: 12px 14px; border: 1px solid var(--edge); border-radius: 10px; background: var(--page); color: var(--ink); font: inherit; resize: none; field-sizing: content; }
+  .write textarea::placeholder { color: var(--ink-soft); opacity: 1; }
+  .write .button { width: auto; min-height: 52px; padding: 8px 20px; }
+  .write p { grid-column: 1 / -1; color: var(--gold); font-size: .875rem; }
+  .talk footer { display: flex; align-items: center; justify-content: space-between; gap: 0 12px; margin-top: 4px; color: var(--ink-soft); font-size: .875rem; }
+  .talk footer button { min-height: 44px; margin-inline-start: auto; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
+  .talk small { margin-top: 0; }
+  .next { padding: 20px; border: 1px solid var(--line); border-radius: var(--round); background: #141118cc; }
+  .next h2 { margin: 0; }
+  .next ol { display: grid; margin: 12px 0 0; padding: 0; list-style: none; }
+  .next li { position: relative; display: flex; gap: 16px; padding-bottom: 20px; color: var(--ink-soft); }
+  .next li:last-child { padding-bottom: 0; }
+  .next li:not(:last-child)::after { content: ''; position: absolute; top: 54px; bottom: 6px; left: 24px; width: 1px; background: var(--edge); }
+  .next .tile { background: #1f1b24; color: var(--ink-soft); }
+  .next strong { font-weight: 500; }
+  .next p { font-size: .9375rem; }
+  .next .now strong { color: var(--ink); }
+  .next .now .tile { color: var(--gold); box-shadow: inset 0 0 0 1px #f2a90059; }
+
+  @media (max-width: 899px) { .next { display: none; } } /* Jugnu says the same in the chat */
+  @media (max-width: 899px) and (max-height: 600px) {
+    .family { gap: 8px; padding-top: 10px; padding-bottom: 10px; }
+    .family-head .mascot img { width: 30px; }
+    .family-head p:last-child { display: none; }
+    .talk { padding: 10px; }
+    .replies { gap: 6px; margin-top: 8px; }
+    .replies button { padding: 6px 10px; }
+    .write { margin-top: 8px; }
   }
 
   /* Login */
@@ -172,6 +217,17 @@
     .brand li { display: flex; align-items: center; gap: 16px; }
     .home > :not(.brand), .login > :not(.brand) { grid-column: 2; }
     .frame { min-height: min(440px, 58vh); }
+    .family { row-gap: 32px; }
+    .family > * { grid-column: 1; }
+    .family > .card { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+    .family-head { align-self: end; gap: 44px; font-size: 1.25rem; }
+    .family-head .mascot img { width: clamp(110px, 20vh, 170px); }
+    .family-head .mascot svg { display: block; position: absolute; inset: 50% auto auto 50%; width: clamp(150px, 27vh, 230px); margin: calc(clamp(150px, 27vh, 230px) / -2); }
+    .family-name { font-size: clamp(3rem, 8vh, 4.25rem); letter-spacing: -.03em; }
+    .next { align-self: start; max-width: 480px; }
+    .family .talk { height: min(640px, 100vh - 80px); }
+    .chat .face { display: none; } /* Jugnu is already on the left */
+    .chat .face + li { margin-top: auto; }
     .login { row-gap: 16px; }
     .login > :last-child { margin-bottom: 0; }
 
@@ -191,9 +247,14 @@
     .sos::before { animation: public-glow 4s ease-in-out infinite; }
     .mascot img { animation: public-hover 4s ease-in-out infinite; }
     .mascot svg { animation: public-turn 16s linear infinite; }
+    .chat li { animation: public-rise .3s ease-out; }
+    .dots i { animation: public-dot 1s ease-in-out infinite; }
+    .dots i:nth-child(2) { animation-delay: .15s; }
+    .dots i:nth-child(3) { animation-delay: .3s; }
   }
 }
 @keyframes public-rise { from { opacity: 0; transform: translateY(10px); } }
 @keyframes public-glow { 0%, 100% { opacity: .22; } 50% { opacity: .5; } }
 @keyframes public-hover { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-3px); } }
+@keyframes public-dot { 50% { opacity: .25; } }
 @keyframes public-turn { to { transform: rotate(360deg); } }
