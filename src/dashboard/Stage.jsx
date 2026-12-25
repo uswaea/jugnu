@@ -9,7 +9,7 @@ import { pickSearch } from './pickSearch'
 const VIEWS = { map: 'Map', normal: 'Video', thermal: 'Thermal' }
 
 // The large framed area: the road map, or the drone video of the newest search. The search is below it, one step at a time.
-export default function Stage({ incident, floods, canClose, parts, searches }) {
+export default function Stage({ incident, floods, canClose, parts, reports, searches, onOpenReport }) {
   const [view, setView] = useState('map')
   // Finish the approved search first. A new suggestion waits, so it cannot replace a count that someone is typing.
   const search = pickSearch(searches, ['approved', 'suggested', 'done'])
@@ -35,7 +35,12 @@ export default function Stage({ incident, floods, canClose, parts, searches }) {
         </section>
         {view !== 'map' && <VideoPanel key={`${view} ${path}`} path={path} part={filmed?.part_number} view={view} />}
       </div>
-      {search && <SearchBar key={search.id} search={search} parts={parts.map((p) => p.number).sort()} onVideo={() => setView(search.view)} />}
+      {incident && (
+        <SearchBar
+          key={search?.id} search={search} parts={parts.map((p) => p.number).sort()} reports={reports} searches={searches}
+          onVideo={() => setView(search.view)} onOpenReport={onOpenReport}
+        />
+      )}
     </main>
   )
 }

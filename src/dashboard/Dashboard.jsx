@@ -8,6 +8,7 @@ import ReportDetails from './ReportDetails'
 import AgentSteps from './AgentSteps'
 import NewFlood from './NewFlood'
 import NewLink from './NewLink'
+import ResetDemo from './ResetDemo'
 import { hasStarted, stillMissing } from './people'
 import './dashboard.css'
 
@@ -19,6 +20,7 @@ export default function Dashboard() {
   const [side, setSide] = useState('report') // what the right column shows: 'report' or 'steps'
   const [linkOpen, setLinkOpen] = useState(false)
   const [floodOpen, setFloodOpen] = useState(false)
+  const [resetting, setResetting] = useState(null) // the flood to reset, while its window is open
   const { people, unknown } = stillMissing(reports)
   const selected = reports.find((r) => r.id === selectedId) || reports[0]
   // Remember the first report too, so a new one coming in cannot replace the one being read.
@@ -37,9 +39,12 @@ export default function Dashboard() {
   return (
     <div className="dash">
       <Backdrop />
-      <TopBar reports={reports} listOpen={listOpen} onToggleList={() => setListOpen(!listOpen)} onNewFlood={() => setFloodOpen(true)} onNewLink={incident && (() => setLinkOpen(true))} />
+      <TopBar
+        reports={reports} listOpen={listOpen} onToggleList={() => setListOpen(!listOpen)} onNewFlood={() => setFloodOpen(true)}
+        onNewLink={incident && (() => setLinkOpen(true))} onReset={incident && (() => setResetting({ incident, parts: road_parts }))}
+      />
       <ReportList reports={reports} selected={selected} open={listOpen} onOpen={openFromList} onMark={show} onClose={() => setListOpen(false)} />
-      <Stage incident={incident} floods={floods} canClose={people + unknown === 0} parts={road_parts} searches={searches} />
+      <Stage incident={incident} floods={floods} canClose={people + unknown === 0} parts={road_parts} reports={reports} searches={searches} onOpenReport={show} />
       {incident && (
         <div className="side">
           <div className="segmented" role="group" aria-label="Right column">
@@ -55,6 +60,7 @@ export default function Dashboard() {
       )}
       {floodOpen && <NewFlood onClose={() => setFloodOpen(false)} />}
       {linkOpen && <NewLink onClose={() => setLinkOpen(false)} />}
+      {resetting && <ResetDemo {...resetting} reports={reports} onShowReport={(id) => { show(id); setListOpen(true) }} onClose={() => setResetting(null)} />}
     </div>
   )
 }

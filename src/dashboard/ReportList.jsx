@@ -10,11 +10,19 @@ const when = (t) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month:
 
 // Closed: a slim strip with an icon and a name. Open: the full list.
 export default function ReportList({ reports, selected, open, onOpen, onMark, onClose }) {
-  // The tab follows the open report (Found moves it to Found) until a person picks a tab.
-  const current = `${selected?.id} ${selected?.state}`
-  const [picked, setPicked] = useState(null)
-  const tab = picked?.current === current ? picked.tab : selected ? tabOf(selected) : 'missing'
+  // The tab follows the open report until a person picks a tab, or marks someone in it.
+  const [picked, setPicked] = useState(null) // { id, tab, kept }: for the report that was open then
+  if (picked && !open) setPicked(null)
+  const now = picked?.id === selected?.id ? picked : null
+  const tab = now ? now.tab : selected ? tabOf(selected) : 'missing'
   const inTab = (key) => reports.filter((r) => tabOf(r) === key)
+  // A report that was just marked stays in its place until the tab changes. If the next one moved up,
+  // a second press could mark the wrong family.
+  const rows = reports.filter((r) => tabOf(r) === tab || now?.kept?.includes(r.id))
+  const markHere = (id) => {
+    setPicked({ id, tab, kept: [...(now?.kept || []), id] })
+    onMark(id)
+  }
 
   if (!open)
     return (
@@ -43,15 +51,15 @@ export default function ReportList({ reports, selected, open, onOpen, onMark, on
         </header>
         <div className="segmented" role="group" aria-label="Show">
           {Object.entries(TABS).map(([key, label]) => (
-            <button key={key} aria-pressed={tab === key} onClick={() => setPicked({ current, tab: key })}>
+            <button key={key} aria-pressed={tab === key} onClick={() => setPicked({ id: selected?.id, tab: key })}>
               {label} <span>{inTab(key).length}</span>
             </button>
           ))}
         </div>
         <div className="columns label" aria-hidden="true"><span>Who</span><span>How many</span></div>
         <div className="rows">
-          {inTab(tab).length === 0 && <p className="empty">No reports here yet.</p>}
-          {inTab(tab).map((r) => <Row key={r.id} report={r} active={r.id === selected?.id} onOpen={onOpen} onMark={onMark} />)}
+          {rows.length === 0 && <p className="empty">No reports here yet.</p>}
+          {rows.map((r) => <Row key={r.id} report={r} active={r.id === selected?.id} onOpen={onOpen} onMark={markHere} />)}
         </div>
       </nav>
     </>
@@ -60,10 +68,16 @@ export default function ReportList({ reports, selected, open, onOpen, onMark, on
 
 function Row({ report: r, active, onOpen, onMark }) {
   const { busy, problem, store } = useSave('reports', r.id)
+  const [marking, setMarking] = useState('')
   const mark = (state) => {
-    onMark(r.id) // open it, so the list and the card show the change
-    store({ state: r.state === state ? 'open' : state }) // pressing the lit button again takes it back
+    if (r.state === state) return // a second press must not take it back. "Still missing" does that
+    setMarking(state)
+    onMark(r.id) // open it, so the card shows the change too
+    store({ state })
   }
+  const markButton = (state, label) => (
+    <button disabled={busy} aria-pressed={state === 'open' ? undefined : r.state === state} onClick={() => mark(state)}>{busy && marking === state ? 'Saving...' : label}</button>
+  )
 
   return (
     <article className="row" data-active={active}>
@@ -79,8 +93,9 @@ function Row({ report: r, active, onOpen, onMark }) {
       </dl>
       {r.same_as && <p>{isMerged(r) ? 'Same people as another report. Counted once.' : 'Maybe the same people as another report. Pressing Confirmed merges them.'}</p>}
       <div className="marks" role="group" aria-label={`Mark ${nameOf(r)} as`}>
-        <button disabled={busy} aria-pressed={r.state === 'found'} onClick={() => mark('found')}>Found</button>
-        <button disabled={busy} aria-pressed={r.state === 'safe'} onClick={() => mark('safe')}>Safe</button>
+        {markButton('found', 'Found')}
+        {markButton('safe', 'Safe')}
+        {!isMissing(r) && markButton('open', 'Still missing')}
       </div>
       {problem && <p role="alert">{problem}</p>}
     </article>

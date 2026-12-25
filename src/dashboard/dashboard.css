@@ -105,9 +105,10 @@
   .row dd { margin: 0; overflow-wrap: anywhere; }
   .row p { font-size: .8125rem; color: var(--ink-soft); }
   .row p[role='alert'] { color: var(--gold); }
-  .marks { position: relative; display: flex; gap: 10px; }
+  .marks { position: relative; display: flex; flex-wrap: wrap; gap: 10px; }
   .marks button { flex: 1; min-height: 44px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 10px; background: none; font-size: .875rem; }
   .marks button:hover { background: var(--raised); }
+  .marks button:nth-child(3) { flex-basis: 100%; } /* "Still missing" goes below, so Found and Safe never move */
   .marks button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: #0a070d; }
 
   /* Stage: the map or the drone video */
@@ -115,7 +116,7 @@
   .stage-head { display: flex; align-items: center; gap: 16px; margin-bottom: var(--under-head); }
   .stage-head .tile { width: 48px; height: 48px; }
   .stage-title { flex: 1; min-width: 0; text-shadow: 0 0 5px var(--page), 0 0 10px var(--page); }
-  .stage-title :is(h2, p) { width: fit-content; }
+  .stage-title :is(h2, p) { width: fit-content; max-width: 100%; }
   .stage-title h2 { font-size: 1.375rem; line-height: 1.3; font-weight: 450; letter-spacing: .02em; text-transform: uppercase; text-wrap: balance; }
   .stage-title p { margin-top: 2px; font-size: .875rem; color: var(--ink-soft); }
   .stage-title p[role='alert'], .stage-title .elsewhere button { color: var(--gold); }
@@ -171,7 +172,7 @@
   .video > small { position: absolute; top: 12px; left: 12px; padding: 5px 10px; border-radius: 8px; background: #0a070dcc; font-size: .8125rem; color: var(--ink); }
 
   /* The drone search, under the map */
-  .search { position: relative; flex: none; display: flex; align-items: center; gap: 16px; min-height: 100px; margin-top: 16px; padding: 14px 20px 14px 16px; border: 1px solid var(--line); border-radius: var(--round); background: var(--panel); }
+  .search { container-type: inline-size; position: relative; flex: none; display: flex; align-items: center; gap: 16px; min-height: 100px; margin-top: 16px; padding: 14px 20px 14px 16px; border: 1px solid var(--line); border-radius: var(--round); background: var(--panel); }
   .search .jugnu { flex: none; width: 52px; height: 52px; margin: 0 4px; }
   .search-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .search h3 { font-size: 1.1875rem; line-height: 1.35; font-weight: 550; text-wrap: balance; }
@@ -179,6 +180,14 @@
   .search-text p[role='alert'] { color: var(--gold); }
   .search-step { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px 24px; }
   .search-action { flex: none; display: grid; justify-items: center; gap: 6px; }
+  .search-next { flex: 0 1 330px; min-width: 0; padding-left: 20px; border-left: 1px solid var(--line); overflow-wrap: anywhere; }
+  .search-next p:not(.label) { margin-top: 2px; font-size: .875rem; }
+  /* With the reports open there is no room for three columns */
+  @container (max-width: 660px) {
+    .search-step:has(.search-next) { flex-wrap: wrap; }
+    .search-step:has(.search-next) .search-text { flex: 1 1 200px; }
+    .search-next { flex: 1 1 200px; padding-left: 0; border-left: 0; }
+  }
   .search-buttons { flex: none; display: flex; align-items: center; gap: 10px; }
   .search-buttons button { flex: 1; min-height: 44px; padding: 0 20px; border: 1px solid var(--edge); border-radius: 10px; background: none; white-space: nowrap; }
   .search-buttons button:hover { background: var(--raised); }
@@ -236,11 +245,20 @@
   .link-button { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 40px; min-height: 40px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); color: var(--ink); font-size: .875rem; white-space: nowrap; }
   .link-button:hover:enabled { background: #211d26; }
   .link-button:disabled { opacity: .55; cursor: default; }
+  .link-button.quiet { border-color: transparent; background: none; color: var(--ink-soft); }
+  .link-button.quiet:hover { background: var(--raised); color: var(--ink); }
   .new-link { width: min(440px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--edge); border-radius: var(--round); background: var(--panel); color: var(--ink); }
   .new-link::backdrop { background: #0a070dcc; }
   .new-link header { display: flex; justify-content: space-between; align-items: center; padding: 14px 12px 14px 20px; border-bottom: 1px solid var(--line); }
   .new-link h2 { font-size: 1.1875rem; font-weight: 550; }
-  .new-link form, .sms { display: grid; gap: 10px; padding: 20px; }
+  .new-link form, .sms, .reset { display: grid; gap: 10px; padding: 20px; }
+  .new-link .reset p { font-size: .9375rem; color: var(--ink); }
+  .new-link .reset p + p:not([role]) { color: var(--ink-soft); }
+  .new-link .reset p[role] { color: var(--gold); }
+  .pair-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+  .pair-buttons button { min-height: 44px; border: 1px solid var(--edge); border-radius: 10px; background: none; }
+  .pair-buttons button:hover:enabled { background: var(--raised); }
+  .new-link .pair-buttons .main { margin-top: 0; }
   .new-link label { font-size: .875rem; }
   .new-link input, .new-link textarea { width: 100%; padding: 0 14px; border: 1px solid var(--edge); border-radius: 10px; background: var(--page); color: var(--ink); font: inherit; }
   .new-link input { height: 44px; }
@@ -338,7 +356,7 @@
   @media (max-width: 860px) {
     & { display: block; height: auto; min-height: 100dvh; }
     .top { position: sticky; top: 0; z-index: 8; height: 60px; background: var(--page); }
-    .rail, .fly { display: none; }
+    .rail, .fly, .link-button.quiet { display: none; }
     .stats { margin: 0 0 0 auto; }
     .stats div { min-height: 0; padding: 0; border: 0; background: none; flex-wrap: wrap; justify-content: flex-end; gap: 0 12px; }
     .stats .more { flex: 1 0 100%; text-align: right; line-height: 1.2; }

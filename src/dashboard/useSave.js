@@ -1,6 +1,10 @@
 import { useState } from 'react'
 import { save } from '../shared/useJugnu'
 
+// An error with a code means that the database answered and refused, so the connection is fine.
+const why = (error) =>
+  error?.code && typeof error.code === 'string' ? `Not saved. The database says: ${error.message}` : 'Not saved. Check the connection and try again.'
+
 // For a button that saves something: const { busy, problem, run } = useAction()
 // Turn the button off while busy, so a double press does not save twice. Show problem if there is one.
 // run gives back what the work gives, or undefined if it failed.
@@ -14,8 +18,9 @@ export function useAction() {
     let result
     try {
       result = await work()
-    } catch {
-      setProblem('Not saved. Check the connection and try again.')
+    } catch (error) {
+      console.error('Not saved.', error)
+      setProblem(why(error))
     }
     setBusy(false)
     return result
