@@ -1,18 +1,28 @@
 import { useRef, useState } from 'react'
 import { Jugnu } from './JugnuMarker'
 import useSave from './useSave'
+import { whatNext } from './whatNext'
 import { addVideo, problemWith } from './videos'
 
 const STEPS = { suggested: Decide, approved: Count, done: Result }
 
 // The drone search, one step at a time: approve it, add its video, count the people.
-export default function SearchBar({ search, parts, onVideo }) {
-  const Step = STEPS[search.state]
+// When nothing waits for approval, it says what brings the next search.
+export default function SearchBar({ search, parts, reports, searches, onVideo, onOpenReport }) {
+  const Step = STEPS[search?.state] || Nothing
+  const next = search?.state === 'suggested' || search?.state === 'approved' ? null : whatNext(reports, searches)
   return (
     <section className="search" aria-label="Drone search">
-      <Jugnu state={search.state} />
+      <Jugnu state={search?.state || 'done'} />
       <div className="search-step" aria-live="polite">
         <Step search={search} parts={parts} onVideo={onVideo} />
+        {next && (
+          <div className="search-next">
+            <p className="label">Next search</p>
+            <p>{next.text}</p>
+          </div>
+        )}
+        {next?.report && <div className="search-buttons"><button onClick={() => onOpenReport(next.report.id)}>Open report</button></div>}
       </div>
     </section>
   )
@@ -108,6 +118,9 @@ function Count({ search: s, onVideo }) {
     </>
   )
 }
+
+// Before the first search
+const Nothing = () => <Text label="Drone search" title="No search yet"><p>Nothing is sent until you approve.</p></Text>
 
 // Step 3.
 function Result({ search: s }) {

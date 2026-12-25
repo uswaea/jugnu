@@ -1,7 +1,7 @@
 import Icon from './Icons'
 import { NOT_KNOWN, stillMissing } from './people'
 
-export default function TopBar({ reports, listOpen, onToggleList, onNewLink }) {
+export default function TopBar({ reports, listOpen, onToggleList, onNewLink, onReset }) {
   const { people, unknown } = stillMissing(reports)
   // Without a number, or before any report comes in, use words, never a 0.
   const known = people > 0 || (reports.length > 0 && unknown === 0)
@@ -22,6 +22,7 @@ export default function TopBar({ reports, listOpen, onToggleList, onNewLink }) {
           {people > 0 && unknown > 0 && <dd className="more">{unknown} {unknown === 1 ? 'report has' : 'reports have'} no number yet</dd>}
         </div>
       </dl>
+      {onReset && <button className="link-button quiet" aria-label="Reset demo" onClick={onReset}><Icon name="reset" size={18} /><span>Reset demo</span></button>}
       <button className="link-button" aria-label="New private link" onClick={onNewLink}><Icon name="link" size={18} /><span>New private link</span></button>
     </header>
   )

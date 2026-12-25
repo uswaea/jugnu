@@ -7,6 +7,7 @@ import Stage from './Stage'
 import ReportDetails from './ReportDetails'
 import AgentSteps from './AgentSteps'
 import NewLink from './NewLink'
+import ResetDemo from './ResetDemo'
 import { hasStarted } from './people'
 import './dashboard.css'
 
@@ -17,6 +18,7 @@ export default function Dashboard() {
   const [listOpen, setListOpen] = useState(false)
   const [side, setSide] = useState('report') // what the right column shows: 'report' or 'steps'
   const [linkOpen, setLinkOpen] = useState(false)
+  const [resetting, setResetting] = useState(null) // the flood to reset, while its window is open
   const selected = reports.find((r) => r.id === selectedId) || reports[0]
   // Remember the first report too, so a new one coming in cannot replace the one being read.
   if (selected && selected.id !== selectedId) setSelectedId(selected.id)
@@ -34,9 +36,9 @@ export default function Dashboard() {
   return (
     <div className="dash">
       <Backdrop />
-      <TopBar reports={reports} listOpen={listOpen} onToggleList={() => setListOpen(!listOpen)} onNewLink={() => setLinkOpen(true)} />
+      <TopBar reports={reports} listOpen={listOpen} onToggleList={() => setListOpen(!listOpen)} onNewLink={() => setLinkOpen(true)} onReset={incident && (() => setResetting({ incident, parts: road_parts }))} />
       <ReportList reports={reports} selected={selected} open={listOpen} onOpen={openFromList} onMark={show} onClose={() => setListOpen(false)} />
-      <Stage incident={incident} parts={road_parts} searches={searches} />
+      <Stage incident={incident} parts={road_parts} reports={reports} searches={searches} onOpenReport={show} />
       {incident && (
         <div className="side">
           <div className="segmented" role="group" aria-label="Right column">
@@ -51,6 +53,7 @@ export default function Dashboard() {
         </div>
       )}
       {linkOpen && <NewLink onClose={() => setLinkOpen(false)} />}
+      {resetting && <ResetDemo {...resetting} onClose={() => setResetting(null)} />}
     </div>
   )
 }

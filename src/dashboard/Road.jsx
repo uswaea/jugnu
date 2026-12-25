@@ -76,6 +76,7 @@ export default function Road({ parts, searches, keyOpen }) {
   ]
   const brightestFirst = [...parts].sort((a, b) => b.score - a.score)
   const dimFirst = [...brightestFirst].reverse()
+  const equal = brightestFirst.length > 1 && brightestFirst[0].score - brightestFirst[1].score < 0.01 // then no part is the most likely
   const pixels = brightestFirst.map((p) => ({ id: p.id, points: p.curve.map((at) => map.latLngToContainerPoint(at)) }))
   const places = placeLabels(pixels, LABEL, size, taken)
 
@@ -124,7 +125,7 @@ export default function Road({ parts, searches, keyOpen }) {
           interactive={false}
           keyboard={false}
           icon={L.divIcon({
-            className: `part-label ${p.id === brightestFirst[0].id ? 'top' : ''}`,
+            className: `part-label ${p.id === brightestFirst[0].id && !equal ? 'top' : ''}`,
             // Only numbers go into this HTML.
             html: `Part ${Number(p.number)}, ${Math.round(Number(p.score))}%`,
             iconSize: [LABEL.w, LABEL.h],
